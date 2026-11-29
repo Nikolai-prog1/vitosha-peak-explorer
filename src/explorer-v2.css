@@ -270,22 +270,30 @@
 
 
 /* Trail passports: a small fold-out menu on the right edge of the map. */
-.passport-menu {
-  position: fixed; z-index: 21; top: 84px; right: 16px; width: max-content; max-width: min(360px, calc(100vw - 32px));
-  max-height: calc(100dvh - 260px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
-  color: var(--ink); background: var(--paper); border-radius: 16px; box-shadow: var(--shadow); font-size: 13px; line-height: 1.4;
+.v2-passport-button {
+  width: 100%; display: flex; align-items: center; gap: 10px; min-height: 46px; margin: -2px 0 12px; padding: 0 14px;
+  border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 750; text-align: left; cursor: pointer;
 }
-.passport-menu:not([open]) { border-radius: 999px; overflow: hidden; }
-.passport-menu[open] { width: min(360px, calc(100vw - 32px)); }
-.passport-menu > summary {
-  position: sticky; top: 0; z-index: 1; min-height: 44px; display: flex; align-items: center; gap: 8px;
-  padding: 0 14px 0 14px; list-style: none; cursor: pointer; font-weight: 800; background: var(--paper); border-radius: inherit;
+.v2-passport-button > span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-passport-button > svg:first-child { color: var(--x-gold-text); }
+.v2-passport-button .v2-count { background: var(--paper); }
+.v2-passport-button:hover { border-color: var(--line-strong); }
+.v2-passport-button.open { background: var(--x-night); border-color: var(--x-night); color: var(--paper); }
+.v2-passport-button.open > svg:first-child { color: var(--x-gold-light); }
+.v2-passport-button.open .v2-count { color: var(--ink); }
+.passport-panel {
+  position: fixed; z-index: 21; top: 84px; right: 16px; width: 380px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  max-height: calc(100dvh - 168px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  color: var(--ink); background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; line-height: 1.4;
 }
-.passport-menu > summary > span { flex: 1; }
-.passport-menu > summary::-webkit-details-marker { display: none; }
-.passport-menu[open] > summary > svg:last-child { transform: rotate(180deg); }
-.passport-menu > summary > svg:first-child { color: var(--x-gold-text); }
-.passport-body { padding: 0 12px 12px; }
+.passport-panel[hidden] { display: none; }
+.passport-panel-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px 16px; background: var(--panel-strong);
+}
+.passport-panel-head > svg { color: var(--x-gold-text); flex: none; }
+.passport-panel-head h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.passport-body { padding: 0 14px 14px; }
 .passport-swatch { display: inline-block; flex: none; width: 18px; height: 5px; border-radius: 3px; box-shadow: 0 0 0 1px #10151f; }
 .passport-trails { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .passport-trails button {
@@ -377,7 +385,7 @@
   .v2-map-controls { flex-direction: column; }
   .v2-legend { max-height: min(40vh, 330px); overflow: auto; }
   /* The dock sits at the top right on phones; the passport menu goes below it. */
-  .passport-menu { top: 150px; right: 10px; max-height: calc(52dvh - 160px); }
+  .passport-panel { top: 150px; right: 10px; left: 10px; width: auto; max-height: calc(52dvh - 160px); }
   .v2-home-button { width: 44px; padding: 0; justify-content: center; }
   .v2-home-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .v2-readout { display: none; }

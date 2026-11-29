@@ -21,7 +21,7 @@ import { useOfflineFacts, OfflineFactsPanel } from "./offline-ui.js?v=vitosha-hu
 import { FileExportDialog } from "./file-export-ui.js?v=vitosha-huts-20261120-2";
 import { SafetyDisclaimer } from "./safety-disclaimer.js?v=vitosha-huts-20261120-2";
 import { COVER_SUMMIT, CoverScene } from "./cover-scene.js?v=vitosha-huts-20261120-2";
-import { loadTrailPassports, makePassportMarkerElement, TrailPassportMenu } from "./trail-passports.js?v=vitosha-passports-20261129";
+import { loadTrailPassports, makePassportMarkerElement, TrailPassportButton, TrailPassportPanel } from "./trail-passports.js?v=vitosha-passports-20261129";
 
 const html = htm.bind(React.createElement);
 const APP_CONFIG = getAppConfig();
@@ -616,6 +616,7 @@ function App() {
           <button type="button" aria-pressed=${overviewView === "summits"} onClick=${() => setOverviewView("summits")}>${t("overviewSummits", { count: data.peaks.length })}</button>
           <button type="button" aria-pressed=${overviewView === "huts"} onClick=${() => setOverviewView("huts")}>${t("overviewHuts", { count: data.huts.length })}</button>
         </div>
+        <${TrailPassportButton} t=${t} open=${passportOpen} onToggle=${togglePassport}/>
         ${overviewView === "huts" ? html`
           <div className="v2-sort v2-hut-sort" role="group" aria-label=${t("sortHuts")}>
             <button type="button" aria-pressed=${hutSort === "elevation-desc"} onClick=${() => setHutSort("elevation-desc")}>${t("elevation")}</button>
@@ -645,7 +646,7 @@ function App() {
     </aside>
 
     ${mapPopup && !popupInPanel ? renderPopup(false) : null}
-    <${TrailPassportMenu} t=${t} language=${language} passports=${passports} open=${passportOpen} onToggle=${togglePassport}
+    <${TrailPassportPanel} t=${t} language=${language} passports=${passports} open=${passportOpen} onClose=${() => togglePassport(false)}
       activeTrailId=${activePassportId} onSelectTrail=${selectPassport} showIssues=${showPassportIssues} onShowIssues=${setShowPassportIssues}
       selectedPoi=${passportPoi} onPoi=${selectPassportPoi} onClosePoi=${() => setPassportPoiId(null)} onFocus=${focusPassport}
       mapReady=${mapPhase === "ready"} inert=${showCover}/>

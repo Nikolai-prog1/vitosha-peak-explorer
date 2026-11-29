@@ -29,3 +29,4 @@ export { default as Droplets } from "lucide-react/dist/esm/icons/droplets.mjs";
 export { default as X } from "lucide-react/dist/esm/icons/x.mjs";
 export { default as Footprints } from "lucide-react/dist/esm/icons/footprints.mjs";
 export { default as TriangleAlert } from "lucide-react/dist/esm/icons/triangle-alert.mjs";
+export { default as ChevronRight } from "lucide-react/dist/esm/icons/chevron-right.mjs";

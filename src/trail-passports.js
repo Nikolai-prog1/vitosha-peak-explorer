@@ -3,7 +3,7 @@
 // problems. The file is optional: the explorer works without it.
 import React, { useEffect, useRef, useState } from "react";
 import htm from "htm";
-import { ChevronDown, ExternalLink, Footprints, TriangleAlert, X } from "@vitosha/icons";
+import { ChevronRight, ExternalLink, Footprints, TriangleAlert, X } from "@vitosha/icons";
 import { requestJson } from "./requests.js?v=vitosha-planning-20261005";
 
 const html = htm.bind(React.createElement);
@@ -125,11 +125,24 @@ function TrailDetails({ t, language, trail, showIssues, onShowIssues, onPoi, sel
   </div>`;
 }
 
-export function TrailPassportMenu({ t, language, passports, open, onToggle, activeTrailId, onSelectTrail, showIssues, onShowIssues, selectedPoi, onPoi, onClosePoi, onFocus, mapReady, inert }) {
+/** The left-panel entry: as wide as the summits/huts switch above it; opens the right panel. */
+export function TrailPassportButton({ t, open, onToggle }) {
+  return html`<button type="button" className=${`v2-passport-button${open ? " open" : ""}`} aria-expanded=${open} aria-controls="passport-panel" onClick=${() => onToggle(!open)}>
+    <${Icon} component=${Footprints} size=${17}/><span>${t("passportButton")}</span><${Icon} component=${ChevronRight} size=${16}/>
+  </button>`;
+}
+
+/** The right-hand panel with the trail list and the chosen trail's details. */
+export function TrailPassportPanel({ t, language, passports, open, onClose, activeTrailId, onSelectTrail, showIssues, onShowIssues, selectedPoi, onPoi, onClosePoi, onFocus, mapReady, inert }) {
   const trails = passports?.trails ?? [];
   const active = trails.find(trail => trail.id === activeTrailId) ?? null;
-  return html`<details className="passport-menu" data-map-occluder inert=${inert} open=${open} onToggle=${event => onToggle(event.currentTarget.open)}>
-    <summary><${Icon} component=${Footprints} size=${17}/><span>${t("passportButton")}</span>${active ? html`<i className="passport-swatch" style=${{ background: active.color }}></i>` : null}<${Icon} component=${ChevronDown} size=${15}/></summary>
+  // Always mounted (hidden when closed) so the map's camera framing knows to keep the route clear of it.
+  return html`<aside id="passport-panel" className="passport-panel" data-map-occluder hidden=${!open} inert=${inert} aria-labelledby="passport-panel-title">
+    <header className="passport-panel-head">
+      <${Icon} component=${Footprints} size=${18}/>
+      <h2 id="passport-panel-title">${t("passportButton")}</h2>
+      <button type="button" className="passport-close" aria-label=${t("passportClosePanel")} title=${t("passportClosePanel")} onClick=${onClose}><${Icon} component=${X} size=${16}/></button>
+    </header>
     <div className="passport-body">
       ${passports === null ? html`<p className="passport-note">${t("passportLoading")}</p>` : passports === false ? html`<p className="passport-warning">${t("passportUnavailable")}</p>` : html`<ul className="passport-trails">${trails.map(trail => html`<li key=${trail.id}>
         <button type="button" className=${trail.id === activeTrailId ? "active" : ""} aria-pressed=${trail.id === activeTrailId} disabled=${!mapReady}
@@ -140,5 +153,5 @@ export function TrailPassportMenu({ t, language, passports, open, onToggle, acti
       ${active ? html`<h3 className="passport-title">${passportName(active, language)}</h3><${TrailDetails} t=${t} language=${language} trail=${active} showIssues=${showIssues} onShowIssues=${onShowIssues}
         onPoi=${onPoi} selectedPoi=${selectedPoi} onClosePoi=${onClosePoi} onFocus=${onFocus}/>` : null}
     </div>
-  </details>`;
+  </aside>`;
 }
