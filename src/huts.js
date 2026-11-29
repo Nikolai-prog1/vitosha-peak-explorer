@@ -1,4 +1,4 @@
-import { placeName } from "./i18n.js?v=vitosha-huts-20261120-2";
+import { placeName } from "./i18n.js?v=vitosha-passports-20261129";
 
 // A summit's own approaches: its three nearest distinct open trailheads.
 export const PEAK_APPROACH = "nearest-routable-huts";

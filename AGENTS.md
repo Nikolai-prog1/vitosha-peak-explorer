@@ -20,6 +20,7 @@ The updated user objective permits Cesium ion or Mapbox when it improves Vitosha
 - Unit and HTTP integration tests: `npm test`
 - Production-host smoke without contacting providers: `npm run smoke:release`
 - Validate data: `python scripts/validate_data.py`
+- Rebuild trail passports (PDF tables curated in the script, GPX tracks kept outside the repo): `python scripts/build_trail_passports.py --gpx-dir <folder with the GPX files>`
 - Regenerate data from cached Overpass captures: `python scripts/build_vitosha_data.py`
 - Refresh route geometry too: `python scripts/build_vitosha_data.py --refresh-routes`
 - Refresh the hut tags, marked hiking relations and Vitosha Nature Park boundary: `python scripts/fetch_osm_captures.py --huts --routes --park`
