@@ -27,3 +27,5 @@ export { default as TreePine } from "lucide-react/dist/esm/icons/tree-pine.mjs";
 export { default as Wind } from "lucide-react/dist/esm/icons/wind.mjs";
 export { default as Droplets } from "lucide-react/dist/esm/icons/droplets.mjs";
 export { default as X } from "lucide-react/dist/esm/icons/x.mjs";
+export { default as Footprints } from "lucide-react/dist/esm/icons/footprints.mjs";
+export { default as TriangleAlert } from "lucide-react/dist/esm/icons/triangle-alert.mjs";

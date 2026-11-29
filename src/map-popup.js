@@ -1,7 +1,7 @@
 import React from "react";
 import htm from "htm";
 import { House, Tent, X } from "@vitosha/icons";
-import { formatNumber, placeName, translate } from "./i18n.js?v=vitosha-huts-20261120-2";
+import { formatNumber, placeName, translate } from "./i18n.js?v=vitosha-passports-20261129";
 import { hutKindKey } from "./huts.js?v=vitosha-huts-20261120-2";
 import { formatCheckedDate, formatEmailHref, formatPhoneHref, formatWebsiteHref, latestCheckedDate, visibleDetailRows } from "./hut-details.js?v=vitosha-huts-20261120-2";
 import { trailColor, visibleMarkings } from "./trail-display.js?v=vitosha-polish-20261120";

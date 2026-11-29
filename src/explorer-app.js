@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createRoot } from "react-dom/client";
 import htm from "htm";
 import { ChevronDown, ChevronUp, CircleHelp, CloudSun, ExternalLink, House, LocateFixed, MapPinned, Mountain, Navigation, RotateCcw, Search, Tent, TreePine, X } from "@vitosha/icons";
-import { createCesiumMap } from "./cesium-map.js?v=vitosha-polish-20261120";
+import { createCesiumMap } from "./cesium-map.js?v=vitosha-passports-20261129";
 import { appLocation, getAppConfig } from "./config.js?v=vitosha-pages-20261024-1";
 import { EMPTY_EXPLORER_DATA, loadExplorerData } from "./explorer-data.js?v=vitosha-huts-20261120-2";
-import { translate, placeName, formatNumber } from "./i18n.js?v=vitosha-huts-20261120-2";
+import { translate, placeName, formatNumber } from "./i18n.js?v=vitosha-passports-20261129";
 import { buildHutIndex, hutClosed, hutsSorted, hutKindKey, PEAK_APPROACH, summitApproaches } from "./huts.js?v=vitosha-huts-20261120-2";
 import { formatWebsiteHref } from "./hut-details.js?v=vitosha-huts-20261120-2";
 import { hutMarkerSvg, peakMarkerSvg, REPORT_MARKER_SVG } from "./map-markers.js?v=vitosha-trails-20261119-4";
@@ -21,6 +21,7 @@ import { useOfflineFacts, OfflineFactsPanel } from "./offline-ui.js?v=vitosha-hu
 import { FileExportDialog } from "./file-export-ui.js?v=vitosha-huts-20261120-2";
 import { SafetyDisclaimer } from "./safety-disclaimer.js?v=vitosha-huts-20261120-2";
 import { COVER_SUMMIT, CoverScene } from "./cover-scene.js?v=vitosha-huts-20261120-2";
+import { loadTrailPassports, makePassportMarkerElement, TrailPassportMenu } from "./trail-passports.js?v=vitosha-passports-20261129";
 
 const html = htm.bind(React.createElement);
 const APP_CONFIG = getAppConfig();
@@ -99,6 +100,11 @@ function App() {
   const reportPlacementActiveRef = useRef(false), initialLinkChecked = useRef(false), initialCameraFramed = useRef(false), importRevision = useRef(0);
   const peakMarkersRef = useRef([]), hutMarkersRef = useRef([]), reportMarkersRef = useRef([]);
   const hutMarkerClickRef = useRef(null);
+  const passportMarkersRef = useRef([]);
+  // null while loading, false when the optional file is unavailable.
+  const [passports, setPassports] = useState(null), [passportOpen, setPassportOpen] = useState(false);
+  const [activePassportId, setActivePassportId] = useState(null), [showPassportIssues, setShowPassportIssues] = useState(true);
+  const [passportPoiId, setPassportPoiId] = useState(null);
   const { data, phase: dataPhase, retry: retryData } = useExplorerData();
   const [language, setLanguage] = useState(() => parsePlanHash(window.location.hash).language || readLanguage(browserStorage()));
   const [selectedPeakId, setSelectedPeakId] = useState(() => parsePlanHash(window.location.hash).peakId || null);
@@ -316,7 +322,7 @@ function App() {
       setReportDraft({ longitude: point.lon, latitude: point.lat, severity: "blocked", note: "" }); setMapStatus("reportDescribe");
     } }).then(map => { if (cancelled) { map.destroy(); return; } mapRef.current = map; setMapPhase("ready"); setMapStatus("map3d"); })
       .catch(() => { if (!cancelled) { setMapPhase("error"); setMapStatus("mapUnavailable"); } });
-    return () => { cancelled = true; controller.abort(); clearMarkers(peakMarkersRef); clearMarkers(hutMarkersRef); clearMarkers(reportMarkersRef); mapRef.current?.destroy(); mapRef.current = null; };
+    return () => { cancelled = true; controller.abort(); clearMarkers(passportMarkersRef); clearMarkers(peakMarkersRef); clearMarkers(hutMarkersRef); clearMarkers(reportMarkersRef); mapRef.current?.destroy(); mapRef.current = null; };
   }, [mapRevision, disclaimerAccepted]);
   useEffect(() => {
     if (mapPhase !== "ready" || dataPhase !== "ready" || initialCameraFramed.current) return;
@@ -326,7 +332,7 @@ function App() {
     else if (selectedPeak) focusPeak(selectedPeak);
     else mapRef.current.resetView(0);
   }, [mapPhase, dataPhase, activeRoute, selectedPeak, data.peaks, data.huts, focusPeak, focusRouteCandidates]);
-  useEffect(() => { if (mapPhase === "ready") mapRef.current?.refreshLayout(); }, [mapPhase, detailsPanelCollapsed, sheet, language, legendOpen]);
+  useEffect(() => { if (mapPhase === "ready") mapRef.current?.refreshLayout(); }, [mapPhase, detailsPanelCollapsed, sheet, language, legendOpen, passportOpen]);
   useEffect(() => {
     const map = mapRef.current; if (!map || mapPhase !== "ready") return;
     clearMarkers(peakMarkersRef);
@@ -343,6 +349,43 @@ function App() {
     // Route geometry is independent of labels, language, pointer coordinates and
     // forecasts. Keep it mounted until the actual route selection changes.
   }, [mapPhase, visibleRouteCandidates]);
+  const activePassport = useMemo(() => passports ? passports.trails.find(trail => trail.id === activePassportId) ?? null : null, [passports, activePassportId]);
+  const passportPoi = activePassport?.pois.find(poi => poi.id === passportPoiId) ?? null;
+  useEffect(() => {
+    const controller = new AbortController();
+    loadTrailPassports({ base: `${appLocation().publicBase}data`, signal: controller.signal })
+      .then(document => { if (!controller.signal.aborted) setPassports(document); })
+      .catch(() => { if (!controller.signal.aborted) setPassports(false); });
+    return () => controller.abort();
+  }, []);
+  // The open menu and the open legend would overlap on the right edge: show one at a time.
+  const togglePassport = useCallback(open => { setPassportOpen(open); if (open) setLegendOpen(false); }, []);
+  const showLegend = useCallback(open => { setLegendOpen(open); if (open) setPassportOpen(false); }, []);
+  const selectPassport = useCallback(id => { setActivePassportId(id); setPassportPoiId(null); }, []);
+  const focusPassport = useCallback(() => { if (activePassport) { mapRef.current?.focusPassport(activePassport); setMapStatus("passportShown"); } }, [activePassport]);
+  const selectPassportPoi = useCallback(poi => {
+    setPassportPoiId(poi.id); setPassportOpen(true); setLegendOpen(false);
+    if (poi.group === "issue") setShowPassportIssues(true);
+    if (poi.coordinates) mapRef.current?.focusPoint(poi.coordinates);
+  }, []);
+  useEffect(() => {
+    if (mapPhase !== "ready") return;
+    mapRef.current?.setPassportRoute(activePassport);
+    if (activePassport) { mapRef.current?.focusPassport(activePassport); setMapStatus("passportShown"); }
+  }, [mapPhase, activePassport]);
+  useEffect(() => {
+    const map = mapRef.current; clearMarkers(passportMarkersRef);
+    if (!map || mapPhase !== "ready" || !activePassport) return;
+    // Problems first so the route's own points stay on top where they coincide.
+    const pois = activePassport.pois.filter(poi => poi.coordinates && (showPassportIssues || poi.group !== "issue"))
+      .sort((left, right) => (left.group === "issue" ? 0 : 1) - (right.group === "issue" ? 0 : 1));
+    for (const poi of pois) {
+      const element = makePassportMarkerElement(poi, activePassport, poi.id === passportPoiId);
+      element.title = poi.title_bg; element.setAttribute("aria-label", poi.title_bg);
+      element.addEventListener("click", event => { event.stopPropagation(); setPassportPoiId(poi.id); setPassportOpen(true); setLegendOpen(false); });
+      passportMarkersRef.current.push(map.addMarker(element, poi.coordinates, null));
+    }
+  }, [mapPhase, activePassport, showPassportIssues, passportPoiId]);
   useEffect(() => {
     if (mapPhase === "ready") mapRef.current?.setMarkedTrails(data.markedTrails);
   }, [mapPhase, data.markedTrails]);
@@ -602,8 +645,12 @@ function App() {
     </aside>
 
     ${mapPopup && !popupInPanel ? renderPopup(false) : null}
+    <${TrailPassportMenu} t=${t} language=${language} passports=${passports} open=${passportOpen} onToggle=${togglePassport}
+      activeTrailId=${activePassportId} onSelectTrail=${selectPassport} showIssues=${showPassportIssues} onShowIssues=${setShowPassportIssues}
+      selectedPoi=${passportPoi} onPoi=${selectPassportPoi} onClosePoi=${() => setPassportPoiId(null)} onFocus=${focusPassport}
+      mapReady=${mapPhase === "ready"} inert=${showCover}/>
     <div className="v2-map-dock">
-      <${MapLegend} t=${t} open=${legendOpen} onToggle=${setLegendOpen} showHuts=${showHuts} onShowHuts=${showHutLayer}
+      <${MapLegend} t=${t} open=${legendOpen} onToggle=${showLegend} showHuts=${showHuts} onShowHuts=${showHutLayer}
         showAllTrails=${showAllTrails} onShowAllTrails=${showTrailLayer} mapReady=${mapPhase === "ready"} inert=${showCover}/>
       <div className="v2-dock-row">
         <p className="v2-readout" aria-live="off"><${Icon} component=${Navigation} size=${13}/> ${t(mapPhase === "offline" ? "offlinePlanning" : mapPhase === "config-error" ? "configurationUnavailable" : mapPhase === "error" ? "mapUnavailable" : mapStatus)}<${PointerCoordinates} sinkRef=${coordsSinkRef}/> · ${status}</p>

@@ -186,6 +186,8 @@ export async function createCesiumMap(container, accessToken, callbacks) {
   const markers = new Set();
   const setRouteLayer = createRouteLayer(Cesium, viewer.entities);
   const trails = createMarkedTrailLayer(Cesium, viewer.scene);
+  // Trail passports: the recorded GPX line, drawn on the terrain above other routes.
+  let passportEntities = [], passportTrailId = null;
   // Ground-clamped routes build over several frames, so keep rendering briefly
   // after a change; afterwards the scene goes back to rendering on demand.
   let settleUntil = 0;
@@ -329,6 +331,30 @@ export async function createCesiumMap(container, accessToken, callbacks) {
       settleUntil = performance.now() + 3000;
     },
     styleMarkedTrails(ids, dimmed) { trails.setStyle(ids, dimmed); },
+    setPassportRoute(trail) {
+      if ((trail?.id ?? null) === passportTrailId) return;
+      passportEntities.forEach(entity => viewer.entities.remove(entity));
+      passportEntities = [];
+      passportTrailId = trail?.id ?? null;
+      if (trail) {
+        const positions = Cesium.Cartesian3.fromDegreesArray(trail.track.coordinates.flatMap(point => [point[0], point[1]]));
+        passportEntities = [
+          viewer.entities.add({ id: `passport-outline:${trail.id}`, polyline: { positions, width: 9, material: Cesium.Color.fromCssColorString("#10151f").withAlpha(0.8), clampToGround: true, zIndex: 10 } }),
+          viewer.entities.add({ id: `passport:${trail.id}`, polyline: { positions, width: 5, material: Cesium.Color.fromCssColorString(trail.color), clampToGround: true, zIndex: 11 } }),
+        ];
+      }
+      settleUntil = performance.now() + 3000;
+      viewer.scene.requestRender();
+    },
+    focusPassport(trail) {
+      const coordinates = trail.track.coordinates, step = Math.max(1, Math.floor(coordinates.length / 60));
+      const points = coordinates.filter((_, index) => index % step === 0 || index === coordinates.length - 1).map(([lon, lat, height]) => [lon, lat, height ?? 1500]);
+      framing.request(points, { heading: -20, pitch: -40, minimumRange: 2500 });
+    },
+    focusPoint(coordinates) {
+      const height = viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(coordinates[0], coordinates[1]));
+      framing.request([[coordinates[0], coordinates[1], Number.isFinite(height) ? height + 10 : 1500]], { minimumRange: 1200, pitch: -38 });
+    },
     destroy() {
       framing.destroy(); resizeObserver?.disconnect(); window.removeEventListener("resize", framing.layoutChanged);
       handler.destroy();
