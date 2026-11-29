@@ -648,7 +648,7 @@ function App() {
     ${mapPopup && !popupInPanel ? renderPopup(false) : null}
     <${TrailPassportPanel} t=${t} language=${language} passports=${passports} open=${passportOpen} onClose=${() => togglePassport(false)}
       activeTrailId=${activePassportId} onSelectTrail=${selectPassport} showIssues=${showPassportIssues} onShowIssues=${setShowPassportIssues}
-      selectedPoi=${passportPoi} onPoi=${selectPassportPoi} onClosePoi=${() => setPassportPoiId(null)} onFocus=${focusPassport}
+      selectedPoi=${passportPoi} onPoi=${selectPassportPoi} onFocus=${focusPassport}
       mapReady=${mapPhase === "ready"} inert=${showCover}/>
     <div className="v2-map-dock">
       <${MapLegend} t=${t} open=${legendOpen} onToggle=${showLegend} showHuts=${showHuts} onShowHuts=${showHutLayer}

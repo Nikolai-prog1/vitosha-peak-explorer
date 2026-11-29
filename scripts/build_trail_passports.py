@@ -84,6 +84,7 @@ BISTRITSA = {
     "notice_en": "Inside the reserve, walking is allowed only on the official marked trail from Bistritsa to Aleko hut.",
     "marking_bg": ["Лятна лентова маркировка, зелен цвят"],
     "marking_en": ["Summer stripe marking, green"],
+    "marking_swatch": "#00b050",
     "amenities": {"fountain": True, "rest_area": True, "hut": True, "shelter": False},
     "trailheads": [
         {"role": "start", "name_bg": "Спирка на автобус №69, 70, 98, 314 в с. Бистрица", "name_en": "Bus stop for lines 69, 70, 98, 314 in Bistritsa", "maps_url": "https://maps.app.goo.gl/bcNad4uh6TeEeXeX7"},
@@ -193,6 +194,7 @@ KOPITOTO = {
     "history_bg": "Ежегодно от 2019 г. се провежда състезание по планинско бягане „Скоростно изкачване на Копитото“ в памет на алпиниста и зоолог Боян Петров, посвещавано на осемхилядните върхове, изкачени от него. Трасето е от р-нт „Шишарка“ до площадката под ТВ кулата, която се отваря за обществен достъп единствено тогава.",
     "marking_bg": ["Липсва (жълта лентова има само в началото)", "Указателни табели без цветна маркировка (само в частта на спускане)"],
     "marking_en": ["None (yellow stripe only at the start)", "Signposts without colour marking (descent only)"],
+    "marking_swatch": "#ffd400",
     "amenities": {"fountain": True, "rest_area": True, "hut": False, "shelter": False},
     "trailheads": [
         {"role": "start", "name_bg": "Паркинг пред р-нт „Шишарка“", "name_en": "Car park at Shisharka restaurant", "maps_url": "https://maps.app.goo.gl/cv3m2Ajgs52mfSha7"},
