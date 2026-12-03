@@ -243,6 +243,9 @@
 .v2-layer-options { display: grid; padding: 5px 12px 7px; border-top: 1px solid var(--rule); }
 .v2-layer-options label { display: flex; align-items: center; min-height: 30px; gap: 8px; font-weight: 700; cursor: pointer; }
 .v2-layer-options input { width: 16px; height: 16px; accent-color: var(--brand); }
+.v2-legend .slope-key { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 2px 0 4px 24px; font-size: 12.5px; }
+.slope-key li { display: flex; align-items: center; gap: 6px; }
+.slope-swatch { width: 14px; height: 10px; border-radius: 2px; border: 1px solid rgba(16, 21, 31, 0.35); flex: none; }
 .approach-markings { display: grid; gap: 4px; padding: 0 12px 8px; color: var(--ink-3); font-size: 11px; }
 .approach-markings ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .approach-markings li { display: inline-flex; gap: 4px; align-items: baseline; padding: 2px 6px; color: var(--ink-2); background: var(--paper-2); border-radius: 5px; }

@@ -1,6 +1,7 @@
 import { withAbort } from "./requests.js?v=vitosha-planning-20261005";
 import { availableMapViewport, cameraFramePose, createFrameScheduler, placeFramePoint, popupPlacement, routeFramePoints } from "./map-framing.js?v=vitosha-trails-20261119-4";
 import { createMarkedTrailLayer } from "./marked-trail-layer.js?v=vitosha-polish-20261120";
+import { createSlopeLayer } from "./slope-layer.js?v=vitosha-slopes-20261203";
 
 const HOME = { longitude: 23.283, latitude: 42.5585, height: 2000, range: 11000, heading: -24, pitch: -43 };
 let cesiumLoadPromise;
@@ -20,7 +21,7 @@ export function loadCesium() {
       reject(new Error("Картният модул не се зареди / Map module did not load"));
     };
     const timeout = window.setTimeout(fail, 20000);
-    script.src = `${base}Cesium.js?v=vitosha-trails-20261119-4`;
+    script.src = `${base}Cesium.js?v=vitosha-slopes-20261203`;
     script.async = true;
     script.onerror = fail;
     script.onload = () => {
@@ -186,6 +187,7 @@ export async function createCesiumMap(container, accessToken, callbacks) {
   const markers = new Set();
   const setRouteLayer = createRouteLayer(Cesium, viewer.entities);
   const trails = createMarkedTrailLayer(Cesium, viewer.scene);
+  const slopes = createSlopeLayer(Cesium, viewer.scene);
   // Trail passports: the recorded GPX line, drawn on the terrain above other routes.
   let passportEntities = [], passportTrailId = null;
   // Ground-clamped routes build over several frames, so keep rendering briefly
@@ -331,6 +333,19 @@ export async function createCesiumMap(container, accessToken, callbacks) {
       settleUntil = performance.now() + 3000;
     },
     styleMarkedTrails(ids, dimmed) { trails.setStyle(ids, dimmed); },
+    setSlopeLayer(visible) {
+      slopes.setVisible(visible);
+      // A new globe material compiles new terrain shaders in the background and may reload tiles.
+      // With on-demand rendering nothing redraws when they are ready, so keep drawing for a while.
+      const start = performance.now();
+      const pump = () => {
+        if (viewer.isDestroyed()) return;
+        viewer.scene.requestRender();
+        const elapsed = performance.now() - start;
+        if (elapsed < 6000 || (elapsed < 20000 && !viewer.scene.globe.tilesLoaded)) window.requestAnimationFrame(pump);
+      };
+      window.requestAnimationFrame(pump);
+    },
     setPassportRoute(trail) {
       if ((trail?.id ?? null) === passportTrailId) return;
       passportEntities.forEach(entity => viewer.entities.remove(entity));

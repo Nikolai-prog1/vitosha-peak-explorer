@@ -2,15 +2,15 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createRoot } from "react-dom/client";
 import htm from "htm";
 import { ChevronDown, ChevronUp, CircleHelp, CloudSun, ExternalLink, House, LocateFixed, MapPinned, Mountain, Navigation, RotateCcw, Search, Tent, TreePine, X } from "@vitosha/icons";
-import { createCesiumMap } from "./cesium-map.js?v=vitosha-passports-20261129";
+import { createCesiumMap } from "./cesium-map.js?v=vitosha-slopes-20261203";
 import { appLocation, getAppConfig } from "./config.js?v=vitosha-pages-20261024-1";
 import { EMPTY_EXPLORER_DATA, loadExplorerData } from "./explorer-data.js?v=vitosha-huts-20261120-2";
-import { translate, placeName, formatNumber } from "./i18n.js?v=vitosha-passports-20261129";
+import { translate, placeName, formatNumber } from "./i18n.js?v=vitosha-slopes-20261203";
 import { buildHutIndex, hutClosed, hutsSorted, hutKindKey, PEAK_APPROACH, summitApproaches } from "./huts.js?v=vitosha-huts-20261120-2";
 import { formatWebsiteHref } from "./hut-details.js?v=vitosha-huts-20261120-2";
 import { hutMarkerSvg, peakMarkerSvg, REPORT_MARKER_SVG } from "./map-markers.js?v=vitosha-trails-20261119-4";
 import { MapPopup, OSM_COPYRIGHT } from "./map-popup.js?v=vitosha-huts-20261120-2";
-import { MapLegend } from "./map-legend.js?v=vitosha-huts-20261120-2";
+import { MapLegend } from "./map-legend.js?v=vitosha-slopes-20261203";
 import { restoreFocus } from "./focus-management.js?v=vitosha-trails-20261119-4";
 import { contextualTrailIds, trailColor, VIA_MARKED_TRAILS, visibleMarkings } from "./trail-display.js?v=vitosha-polish-20261120";
 import { routeFacts, routeDifficulty, parsePlanHash, sharedPlanUrl, createGpx, resolveSavedPlan } from "./planning.js?v=vitosha-camera-20261005-2";
@@ -113,7 +113,7 @@ function App() {
   const [mapPopup, setMapPopup] = useState(null);
   const [hutSort, setHutSort] = useState("elevation-desc");
   const [showHuts, setShowHuts] = useState(true), [legendOpen, setLegendOpen] = useState(!isMobile);
-  const [showAllTrails, setShowAllTrails] = useState(false);
+  const [showAllTrails, setShowAllTrails] = useState(false), [showSlopes, setShowSlopes] = useState(false);
   const [comboOpen, setComboOpen] = useState(false), [activeIndex, setActiveIndex] = useState(0);
   const [routeViewMode, setRouteViewMode] = useState("none"), [sheet, setSheet] = useState("half");
   const [detailsPanelCollapsed, setDetailsPanelCollapsed] = useState(false), [weatherExpanded, setWeatherExpanded] = useState(true);
@@ -394,6 +394,9 @@ function App() {
     if (mapPhase === "ready") mapRef.current?.styleMarkedTrails(visibleTrailIds, dimMarkedTrails);
   }, [mapPhase, visibleTrailIds, dimMarkedTrails]);
   useEffect(() => {
+    if (mapPhase === "ready") mapRef.current?.setSlopeLayer(showSlopes);
+  }, [mapPhase, showSlopes]);
+  useEffect(() => {
     const map = mapRef.current; if (!map || mapPhase !== "ready") return;
     clearMarkers(hutMarkersRef);
     data.huts.forEach(hut => {
@@ -652,7 +655,7 @@ function App() {
       mapReady=${mapPhase === "ready"} inert=${showCover}/>
     <div className="v2-map-dock">
       <${MapLegend} t=${t} open=${legendOpen} onToggle=${showLegend} showHuts=${showHuts} onShowHuts=${showHutLayer}
-        showAllTrails=${showAllTrails} onShowAllTrails=${showTrailLayer} mapReady=${mapPhase === "ready"} inert=${showCover}/>
+        showAllTrails=${showAllTrails} onShowAllTrails=${showTrailLayer} showSlopes=${showSlopes} onShowSlopes=${setShowSlopes} mapReady=${mapPhase === "ready"} inert=${showCover}/>
       <div className="v2-dock-row">
         <p className="v2-readout" aria-live="off"><${Icon} component=${Navigation} size=${13}/> ${t(mapPhase === "offline" ? "offlinePlanning" : mapPhase === "config-error" ? "configurationUnavailable" : mapPhase === "error" ? "mapUnavailable" : mapStatus)}<${PointerCoordinates} sinkRef=${coordsSinkRef}/> · ${status}</p>
         <div className="v2-map-controls" inert=${showCover} role="group" aria-label=${t("mapControls")} data-map-occluder>
