@@ -260,6 +260,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .map-hut-marker.active svg { transform: scale(1.16); }
 .map-hut-marker:hover { opacity: 1; }
 /* A hut the park lists as not operating stays findable but reads as inactive. */
+/* Operating huts read lime; huts the park lists as not operating stay grey; shelters keep the plain fill. */
+.map-hut-marker:not(.closed):not(.shelter), .legend-symbol.hut-open { --hut-fill: #a4d93b; }
 .map-hut-marker.closed { --hut-fill: #b9b2a5; }
 .map-hut-marker.closed:not(.dimmed) { opacity: .8; }
 

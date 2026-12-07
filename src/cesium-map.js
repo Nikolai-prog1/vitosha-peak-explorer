@@ -1,6 +1,9 @@
 import { withAbort } from "./requests.js?v=vitosha-planning-20261005";
 import { availableMapViewport, cameraFramePose, createFrameScheduler, placeFramePoint, popupPlacement, routeFramePoints } from "./map-framing.js?v=vitosha-trails-20261119-4";
 import { createMarkedTrailLayer } from "./marked-trail-layer.js?v=vitosha-polish-20261120";
+import { createRouteLinesLayer } from "./route-lines-layer.js?v=vitosha-layers-20261207";
+import { createLiftLayer } from "./lift-layer.js?v=vitosha-lifts-20261207";
+import { passportColor } from "./route-colors.js?v=vitosha-layers-20261207";
 
 const HOME = { longitude: 23.283, latitude: 42.5585, height: 2000, range: 11000, heading: -24, pitch: -43 };
 let cesiumLoadPromise;
@@ -20,7 +23,7 @@ export function loadCesium() {
       reject(new Error("Картният модул не се зареди / Map module did not load"));
     };
     const timeout = window.setTimeout(fail, 20000);
-    script.src = `${base}Cesium.js?v=vitosha-trails-20261119-4`;
+    script.src = `${base}Cesium.js?v=vitosha-lifts-20261207`;
     script.async = true;
     script.onerror = fail;
     script.onload = () => {
@@ -186,6 +189,8 @@ export async function createCesiumMap(container, accessToken, callbacks) {
   const markers = new Set();
   const setRouteLayer = createRouteLayer(Cesium, viewer.entities);
   const trails = createMarkedTrailLayer(Cesium, viewer.scene);
+  const routeLines = createRouteLinesLayer(Cesium, viewer.scene);
+  const lifts = createLiftLayer(Cesium, viewer.scene);
   // Trail passports: the recorded GPX line, drawn on the terrain above other routes.
   let passportEntities = [], passportTrailId = null;
   // Ground-clamped routes build over several frames, so keep rendering briefly
@@ -237,7 +242,8 @@ export async function createCesiumMap(container, accessToken, callbacks) {
   const globeOccluder = new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid);
   function trackPopup(element, anchor, onVisible) {
     const { lon, lat, height, marker } = anchor;
-    const position = marker?.position ?? Cesium.Cartesian3.fromDegrees(lon, lat, height ?? 1900);
+    const ground = height ?? viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon, lat));
+    const position = marker?.position ?? Cesium.Cartesian3.fromDegrees(lon, lat, Number.isFinite(ground) ? ground + 8 : 1900);
     let shown = false, active = true;
     const update = () => {
       if (!active || !element.isConnected) return;
@@ -247,9 +253,12 @@ export async function createCesiumMap(container, accessToken, callbacks) {
       const canSee = Cesium.Cartesian3.dot(toAnchor, camera.directionWC) > 0
         && globeOccluder.isPointVisible(position);
       const pixel = canSee && Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, position, popupPixel);
-      const target = pixel && popupPlacement({ x: pixel.x, y: pixel.y - (marker ? 12 : 0) },
-        { width: element.offsetWidth, height: element.offsetHeight },
-        { width: bounds.width, height: bounds.height }, occluderRects(bounds));
+      const at = pixel && { x: pixel.x, y: pixel.y - (marker ? 12 : 0) };
+      const size = { width: element.offsetWidth, height: element.offsetHeight };
+      const view = { width: bounds.width, height: bounds.height };
+      // With the layer list open on a narrow screen there may be no gap between the panels:
+      // then the popup may cover a panel rather than never appear.
+      const target = at && (popupPlacement(at, size, view, occluderRects(bounds)) ?? popupPlacement(at, size, view));
       if (!target) {
         element.dataset.positioned = "false";
         return;
@@ -270,7 +279,8 @@ export async function createCesiumMap(container, accessToken, callbacks) {
 
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
   let pendingMove, moveFrame = 0;
-  const interruptFraming = () => { framing.interrupt(); viewer.camera.cancelFlight(); };
+  // A gesture on the map stops automatic framing and tells the app the user is exploring.
+  const interruptFraming = () => { framing.interrupt(); viewer.camera.cancelFlight(); callbacks.onGesture?.(); };
   [Cesium.ScreenSpaceEventType.LEFT_DOWN, Cesium.ScreenSpaceEventType.RIGHT_DOWN, Cesium.ScreenSpaceEventType.MIDDLE_DOWN, Cesium.ScreenSpaceEventType.WHEEL, Cesium.ScreenSpaceEventType.PINCH_START]
     .forEach(event => handler.setInputAction(interruptFraming, event));
   handler.setInputAction((event) => {
@@ -285,7 +295,9 @@ export async function createCesiumMap(container, accessToken, callbacks) {
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
   handler.setInputAction((event) => {
     const point = pickedCoordinates(viewer, event.position);
-    callbacks.onClick?.(point, point ? trails.pick(event.position) : null);
+    // Lifts are drawn above the routes, and a route line above the marked trails: the top line wins the click.
+    const routeLine = point ? lifts.pick(event.position) ?? routeLines.pick(event.position) : null;
+    callbacks.onClick?.(point, point && !routeLine ? trails.pick(event.position) : null, routeLine);
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
   return {
@@ -328,9 +340,26 @@ export async function createCesiumMap(container, accessToken, callbacks) {
     },
     setMarkedTrails(features) {
       trails.setFeatures(features);
+      lifts.raise();
       settleUntil = performance.now() + 3000;
     },
     styleMarkedTrails(ids, dimmed) { trails.setStyle(ids, dimmed); },
+    setRouteLines(lines) { routeLines.setLines(lines); lifts.raise(); settleUntil = performance.now() + 3000; },
+    setLifts(features) {
+      // The lifts are optional: if their lines cannot be built, the rest of the map keeps working.
+      try { lifts.setLines(features); lifts.raise(); } catch { lifts.setLines([]); }
+      settleUntil = performance.now() + 3000; viewer.scene.requestRender();
+    },
+    showLifts(ids) { lifts.setVisible(ids); settleUntil = performance.now() + 1500; viewer.scene.requestRender(); },
+    focusLift(feature) {
+      const coordinates = feature.geometry.coordinates, step = Math.max(1, Math.floor(coordinates.length / 30));
+      const points = coordinates.filter((_, index) => index % step === 0 || index === coordinates.length - 1).map(([lon, lat]) => {
+        const height = viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon, lat));
+        return [lon, lat, Number.isFinite(height) ? height + 10 : 1600];
+      });
+      framing.request(points, { heading: -20, pitch: -38, minimumRange: 1400 });
+    },
+    showRouteLines(keys) { routeLines.setVisible(keys); settleUntil = performance.now() + 1500; viewer.scene.requestRender(); },
     setPassportRoute(trail) {
       if ((trail?.id ?? null) === passportTrailId) return;
       passportEntities.forEach(entity => viewer.entities.remove(entity));
@@ -340,7 +369,7 @@ export async function createCesiumMap(container, accessToken, callbacks) {
         const positions = Cesium.Cartesian3.fromDegreesArray(trail.track.coordinates.flatMap(point => [point[0], point[1]]));
         passportEntities = [
           viewer.entities.add({ id: `passport-outline:${trail.id}`, polyline: { positions, width: 9, material: Cesium.Color.fromCssColorString("#10151f").withAlpha(0.8), clampToGround: true, zIndex: 10 } }),
-          viewer.entities.add({ id: `passport:${trail.id}`, polyline: { positions, width: 5, material: Cesium.Color.fromCssColorString(trail.color), clampToGround: true, zIndex: 11 } }),
+          viewer.entities.add({ id: `passport:${trail.id}`, polyline: { positions, width: 5, material: Cesium.Color.fromCssColorString(passportColor(trail)), clampToGround: true, zIndex: 11 } }),
         ];
       }
       settleUntil = performance.now() + 3000;
@@ -361,6 +390,8 @@ export async function createCesiumMap(container, accessToken, callbacks) {
       window.cancelAnimationFrame(moveFrame);
       viewer.scene.preUpdate.removeEventListener(keepRendering);
       trails.destroy();
+      routeLines.destroy();
+      lifts.destroy();
       viewer.scene.postRender.removeEventListener(updateMarkers);
       markers.forEach((marker) => marker.remove());
       viewer.destroy();

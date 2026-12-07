@@ -1,7 +1,7 @@
 import { requestJson } from "./requests.js?v=vitosha-planning-20261005";
 import { distanceMeters } from "./planning.js?v=vitosha-camera-20261005-2";
 import { TRAIL_COLORS, VIA_MARKED_TRAILS } from "./trail-display.js?v=vitosha-polish-20261120";
-import { HUT_APPROACH, PEAK_APPROACH } from "./huts.js?v=vitosha-huts-20261120-2";
+import { HUT_APPROACH, PEAK_APPROACH } from "./huts.js?v=vitosha-layers-20261207";
 
 export const EMPTY_EXPLORER_DATA = { peaks: [], huts: [], hutRoutes: [], markedTrails: [], quality: null };
 const FILES = ["peaks.geojson", "huts.geojson", "hut-routes.geojson", "marked-trails.geojson", "data-quality.json"];
@@ -30,7 +30,9 @@ function validHutDetails(props) {
   const kind = props.details?.kind;
   if (!["hut", "shelter", "lodge"].includes(props.kind) || (kind === undefined ? props.kind === "lodge" : kind?.value !== props.kind || kind.source !== "manual" || !kind.checked)
     || !["node", "way"].includes(props.osm_type)
-    || props.osm_url !== `https://www.openstreetmap.org/${props.osm_type}/${props.osm_id}` || !record(props.details)) fail();
+    || props.osm_url !== `https://www.openstreetmap.org/${props.osm_type}/${props.osm_id}` || !record(props.details)
+    // Only a shelter may be a map place without approaches (trailhead: false).
+    || (props.trailhead !== undefined && (props.trailhead !== false || props.kind !== "shelter"))) fail();
   const status = props.details.status;
   if (status !== undefined && (status?.value !== "closed" || status.source !== "manual" || !status.checked)) fail();
   for (const detail of Object.values(props.details)) {

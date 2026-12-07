@@ -13,7 +13,7 @@ import urllib.request
 import venv
 from pathlib import Path
 
-from build_vitosha_data import HUT_IDS, PARK_SOURCE, POI_SOURCE, ROOT, WORK, read_json
+from build_vitosha_data import HUT_IDS, LIFT_SOURCE, PARK_SOURCE, POI_SOURCE, ROOT, WORK, read_json
 from park_boundary import ParkBoundary, is_vitosha_park, select_park_relation
 from trail_geometry import CAPTURE_BOUNDS, clip_segment
 
@@ -25,6 +25,7 @@ FILES = {
     "park": PARK_SOURCE,
     "huts": WORK / "vitosha-huts-details-overpass.json",
     "routes": WORK / "vitosha-hiking-routes-overpass.json",
+    "lifts": LIFT_SOURCE,
 }
 
 
@@ -47,6 +48,9 @@ def overpass_query(kind, hut_keys):
         # Body output retains the outer and inner member ways for ring assembly.
         return '[out:json][timeout:120];relation["boundary"="protected_area"]["name"~"Витоша"];out body geom;'
     west, south, east, north = CAPTURE_BOUNDS
+    if kind == "lifts":
+        # Every aerialway way with its node geometry; the builder keeps the lifts and tows for people.
+        return f'[out:json][timeout:90];way["aerialway"]({south},{west},{north},{east});out tags geom;'
     # `out tags geom` omits relation members, including their way geometries.
     return f'[out:json][timeout:180];relation["type"="route"]["route"~"^(hiking|foot)$"]({south},{west},{north},{east});out body geom;'
 
@@ -140,6 +144,7 @@ def extract_geofabrik(pbf, timestamp, kinds, hut_keys):
     member_ids = set()
     ways = {}
     huts = []
+    lifts = []
 
     class Relations(osmium.SimpleHandler):
         def relation(self, relation):
@@ -161,9 +166,13 @@ def extract_geofabrik(pbf, timestamp, kinds, hut_keys):
 
         def way(self, way):
             hut = ("way", way.id) in hut_keys
-            if not hut and way.id not in member_ids:
+            lift = "lifts" in kinds and "aerialway" in way.tags
+            if not hut and not lift and way.id not in member_ids:
                 return
             points = [{"lat": node.lat, "lon": node.lon} if node.location.valid() else None for node in way.nodes]
+            if lift and all(points) and any(clip_segment((left["lon"], left["lat"]), (right["lon"], right["lat"]), CAPTURE_BOUNDS)
+                                            for left, right in zip(points, points[1:])):
+                lifts.append({"type": "way", "id": way.id, "tags": dict(way.tags), "geometry": points})
             if way.id in member_ids:
                 ways[way.id] = points
             if hut and (valid := [point for point in points if point is not None]):
@@ -186,7 +195,8 @@ def extract_geofabrik(pbf, timestamp, kinds, hut_keys):
     for relation in [*parks, *selected]:
         for member in relation["members"]:
             member["geometry"] = ways.get(member["ref"], [])
-    results = {"huts": huts, "routes": selected, "park": [select_park_relation(parks)] if "park" in kinds else []}
+    results = {"huts": huts, "routes": selected, "lifts": lifts,
+               "park": [select_park_relation(parks)] if "park" in kinds else []}
     return {kind: snapshot(results[kind], timestamp, "geofabrik bulgaria-latest") for kind in kinds}
 
 
@@ -215,6 +225,10 @@ def verify_and_save(captures, hut_keys):
                             for relation in captures["routes"]["elements"])
         if with_geometry < 5:
             raise ValueError("Fewer than five hiking relations with way geometry in the Vitosha bounds. Review the OSM capture.")
+    if "lifts" in captures:
+        lifts = [way for way in captures["lifts"]["elements"] if len(way.get("geometry") or []) >= 2]
+        if len(lifts) < 3 or not any(way.get("tags", {}).get("aerialway") == "chair_lift" for way in lifts):
+            raise ValueError("Fewer than three aerialways (or no chairlift) in the Vitosha bounds. Review the OSM capture.")
     for kind, capture in captures.items():
         save_capture(FILES[kind], capture)
         print(f"{kind}: {len(capture['elements'])} OSM elements via {capture['capture_source']}; "
@@ -244,11 +258,12 @@ def main():
     parser.add_argument("--huts", action="store_true")
     parser.add_argument("--routes", action="store_true")
     parser.add_argument("--park", action="store_true", help="Capture the OSM boundary of Vitosha Nature Park")
+    parser.add_argument("--lifts", action="store_true", help="Capture the aerialways (lifts and tows) in the Vitosha bounds")
     parser.add_argument("--run-dir", type=Path, default=ROOT.parent / "_codex", help="Geofabrik downloads and venv, outside the repository")
     args = parser.parse_args()
     kinds = [kind for kind in FILES if getattr(args, kind)]
     if not kinds:
-        parser.error("Choose at least one of --huts, --routes, and --park")
+        parser.error("Choose at least one of --huts, --routes, --park and --lifts")
     run_dir = args.run_dir.resolve()
     if run_dir.is_relative_to(ROOT):
         parser.error("--run-dir must be outside the repository")

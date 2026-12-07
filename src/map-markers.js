@@ -21,3 +21,34 @@ export function hutMarkerSvg(kind) {
 }
 
 export const REPORT_MARKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M6 17l5-6-2 1 3-7 3 7-2-1 5 6"/></svg>';
+
+// A drinking-water fountain recorded in a trail passport.
+export const FOUNTAIN_MARKER_SVG = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#1f6fd1" stroke="#ffffff" stroke-width="2"/><path d="M14 6.5c3 4.2 4.9 6.7 4.9 9.3a4.9 4.9 0 0 1-9.8 0c0-2.6 1.9-5.1 4.9-9.3Z" fill="#ffffff"/></svg>';
+
+// A hazard signal: a warning triangle in the colour of its danger level.
+export function hazardMarkerSvg(color) {
+  return `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 28 26H2Z" fill="${color}" stroke="#1b1b1b" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 11v7M15 21.4v.3" stroke="#1b1b1b" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+}
+
+// Lifts and tows: green runs, red does not. A lift that does not run is also drawn dashed,
+// so the state does not depend on telling red from green.
+export const LIFT_COLORS = Object.freeze({ open: "#26ad54", closed: "#e0453e" });
+const CABLE = "M3 6.2 21 3.2";
+// 24-unit stroke glyphs: a chair or a cabin hanging from the cable, a T-bar or a platter on a tow.
+const LIFT_GLYPHS = {
+  chair: `<path d="${CABLE}"/><path d="M12 4.7V10H8.2v7h8.6l1.3 3"/>`,
+  cabin: `<path d="${CABLE}"/><path d="M12 4.7V8"/><rect x="6.5" y="8" width="11" height="12" rx="2.6"/><path d="M6.5 13.4h11"/>`,
+  tbar: '<path d="M3 4.5h18M12 4.5v11M8 15.5h8"/>',
+  platter: '<path d="M3 4.5h18M12 4.5V15"/><circle cx="12" cy="17.4" r="2.4"/>',
+};
+const GLYPH_OF_KIND = { chair_lift: "chair", gondola: "cabin", cable_car: "cabin", mixed_lift: "cabin", platter: "platter" };
+
+/** The glyph of an OSM aerialway kind, as path markup inside a 24-unit viewBox. */
+export function liftGlyph(kind) { return LIFT_GLYPHS[GLYPH_OF_KIND[kind] ?? "tbar"]; }
+
+/** A round badge: status colour, white glyph; the ring is dashed while the lift does not run. */
+export function liftBadgeSvg(kind, status) {
+  const fill = LIFT_COLORS[status] ?? "#59616a", dash = status === "closed" ? ' stroke-dasharray="3.4 2.3"' : "";
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.2" fill="${fill}" stroke="#ffffff" stroke-width="2.2"${dash}/>`
+    + `<g transform="translate(16 16) scale(.8) translate(-12 -12)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${liftGlyph(kind)}</g></svg>`;
+}

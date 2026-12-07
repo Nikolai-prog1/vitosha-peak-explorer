@@ -178,3 +178,30 @@
 @media (prefers-reduced-motion: reduce) {
   .map-popup--anchored[data-positioned="true"] .map-popup-card { animation: none; }
 }
+
+/* Passport, approach, fountain and hazard cards. */
+.map-popup-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #10151f; border-radius: 3px; vertical-align: -1px; }
+.map-popup-actions button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid #cdc4b1; border-radius: 8px;
+  background: transparent; color: var(--brand); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.map-popup-actions button:hover { background: var(--brand-soft); }
+.map-popup-actions .map-popup-primary { color: #fff; background: var(--brand); border-color: var(--brand); }
+.map-popup-actions .map-popup-primary:hover { background: #0b3160; }
+.map-popup-issues { color: #7a2e1d; font-size: 12.5px; font-weight: 700; }
+.map-popup-along h3 { margin: 0 0 5px; font-size: 13px; }
+.map-popup-along ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.map-popup-along button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 9px; border: 1px solid var(--popup-rule); border-radius: 999px;
+  background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.map-popup-along button:hover { background: var(--paper-2); }
+.map-popup-along small { color: var(--ink-3); font-weight: 600; }
+@media (max-width: 900px) { .map-popup-actions button { min-height: 42px; } .map-popup-along button { min-height: 40px; } }
+
+/* A lift's state: a coloured dot and the word, then where the state comes from. */
+.map-popup-lift-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 8px 10px; border-radius: 9px; font-size: 13.5px; }
+.map-popup-lift-status i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.map-popup-lift-status.open { color: #155f30; background: #e0f2e5; }
+.map-popup-lift-status.closed { color: #8f1d17; background: #f9e1df; }
+.map-popup-lift-status .map-popup-source { margin-left: 0; white-space: normal; }

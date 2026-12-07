@@ -10,7 +10,7 @@ const dataset = Object.fromEntries(await Promise.all(Object.entries(names).map(a
 test("the generated real dataset satisfies the client contract", () => {
   const result = validateExplorerData(dataset);
   assert.equal(result.peaks.length, 17);
-  assert.equal(result.huts.length, 24);
+  assert.equal(result.huts.length, 37); // 24 huts and lodges, 13 shelters
   assert.equal(result.hutRoutes.length, 61);
   assert.ok(result.markedTrails.length >= 5);
 });

@@ -7,5 +7,5 @@ export {
 export {
   CesiumWidget, Ion, IonImageryProvider, ImageryLayer, SceneTransforms,
   ScreenSpaceEventHandler, ScreenSpaceEventType, createWorldTerrainAsync, DirectionalLight, PolylineDashMaterialProperty,
-  ClassificationType, GroundPolylineGeometry, GroundPolylinePrimitive, PolylineColorAppearance,
+  ClassificationType, GroundPolylineGeometry, GroundPolylinePrimitive, PolylineColorAppearance, Material, PolylineMaterialAppearance,
 } from "@cesium/engine";

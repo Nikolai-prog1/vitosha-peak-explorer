@@ -55,6 +55,8 @@ The updated user objective permits Cesium ion or Mapbox when it improves Vitosha
 - `public/data` is generated; change the builder or cached inputs, then regenerate.
 - Explorer v2 layout (`src/explorer-v2.css`): full-bleed map, top search combobox, one task-ordered panel (summit → approaches → plan → weather → library → data) that becomes a three-height bottom sheet on phones. Overlay panels carry `data-map-occluder` so camera framing avoids them.
 - Explorer v2 overview switches between summit and hut lists. Its legend controls the hut layer and has an unchecked, session-only option for all marked trails. With that option off, show qualifying markings only for the selected approach or open hut card; a selected summit alone shows none. Hut and trail details use a map-anchored card on desktop and the existing bottom sheet on mobile. Include the legend in framing and keep the trail geometry in one ground primitive below the approach entities.
+- The layer panel groups routes (passports, approaches, all marked trails) and lifts (aerial lifts, tows). Both groups start off; a group's layers stay out of the panel and off the map until the group is switched on. Until the first click, entry or map gesture the map shows only Черни връх, хижа Алеко and х. Камен дел.
+- Lift status (running or not) is a sourced manual record in `work/lift-status.curated.json`, never inferred from OSM tags. A lift that does not run is drawn red and dashed, so the state never depends on colour alone. Lift lines are built once and toggled per instance, above the route lines.
 
 ## Verification
 

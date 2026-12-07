@@ -22,7 +22,10 @@ test("every open hut starts an approach and only closed huts have none", () => {
   const index = buildHutIndex(huts, routes);
   const closed = huts.filter(hutClosed).map(hut => hut.properties.id).sort();
   assert.deepEqual(closed, ["hut-432984797", "hut-474190455", "hut-56057967"]);
-  for (const [id, entry] of index) assert.equal(entry.approaches.length === 0, closed.includes(id), id);
+  const placesOnly = huts.filter(hut => hut.properties.trailhead === false);
+  assert.ok(placesOnly.length >= 13 && placesOnly.every(hut => hut.properties.kind === "shelter"));
+  const noApproach = new Set([...closed, ...placesOnly.map(hut => hut.properties.id)]);
+  for (const [id, entry] of index) assert.equal(entry.approaches.length === 0, noApproach.has(id), id);
 });
 
 test("a summit lists three approaches; a hut-only approach joins last while its hut is chosen", () => {

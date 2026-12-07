@@ -1,0 +1,27 @@
+{
+  "about": "Operating status of the Vitosha lifts and tows drawn on the map, keyed by OSM way id. OSM supplies the line and the kind; the status is not an OSM fact, so each record names its source under `sources`. A lift in the capture without a record, or a record without a lift, fails the build.",
+  "sources": {
+    "team-2026-12-07": {
+      "label_bg": "информация от екипа на проекта, 07.12.2026",
+      "label_en": "project team information, 7 Dec 2026",
+      "checked": "2026-12-07"
+    }
+  },
+  "lifts": {
+    "497682119": { "name_bg": "Лалето 1", "name_en": "Laleto 1", "status": "open", "ref": "team-2026-12-07" },
+    "497682117": { "name_bg": "Лалето 2", "name_en": "Laleto 2", "status": "open", "ref": "team-2026-12-07" },
+    "15492301": { "name_bg": "Симеоново – Алеко", "name_en": "Simeonovo – Aleko", "status": "closed", "ref": "team-2026-12-07" },
+    "1287713072": { "name_bg": "Драгалевски лифт, долна секция", "name_en": "Dragalevtsi chairlift, lower section", "status": "closed", "ref": "team-2026-12-07" },
+    "1287713073": { "name_bg": "Драгалевски лифт, горна секция", "name_en": "Dragalevtsi chairlift, upper section", "status": "closed", "ref": "team-2026-12-07" },
+    "1287713074": { "name_bg": "Романски", "name_en": "Romanski", "status": "closed", "ref": "team-2026-12-07" },
+    "53532390": { "name_bg": "Помагалски", "name_en": "Pomagalski", "status": "closed", "ref": "team-2026-12-07" },
+    "15887433": { "name_bg": "Ветровала", "name_en": "Vetrovala", "status": "closed", "ref": "team-2026-12-07" },
+    "52095319": { "name_bg": "Конярника", "name_en": "Konyarnika", "status": "closed", "ref": "team-2026-12-07" },
+    "103762788": { "name_bg": "Звездица", "name_en": "Zvezditsa", "status": "closed", "ref": "team-2026-12-07" },
+    "279103852": { "name_bg": "Черни връх", "name_en": "Cherni Vrah", "status": "closed", "ref": "team-2026-12-07" },
+    "1300851610": { "name_bg": "Офелии – Запад", "name_en": "Ofelii West", "status": "closed", "ref": "team-2026-12-07" },
+    "1381486277": { "name_bg": "Боби", "name_en": "Bobi", "status": "closed", "ref": "team-2026-12-07" },
+    "1381486278": { "name_bg": "Спас", "name_en": "Spas", "status": "closed", "ref": "team-2026-12-07" },
+    "1381803955": { "name_bg": "Заека", "name_en": "Zaeka", "status": "closed", "ref": "team-2026-12-07" }
+  }
+}
