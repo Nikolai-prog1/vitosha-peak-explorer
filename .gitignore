@@ -13,6 +13,8 @@ work/*
 !work/vitosha-hiking-routes-overpass.json
 !work/vitosha-park-boundary-overpass.json
 !work/hut-details.curated.json
+!work/vitosha-aerialways-overpass.json
+!work/lift-status.curated.json
 docs/qa/pirin-reference-1440x900.png
 docs/qa/pirin-reference-live-1440x900.png
 docs/qa/vitosha-implementation-1440x900.png

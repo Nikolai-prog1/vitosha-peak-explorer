@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from hut_data import enrich_huts
+from lifts import build_lifts
 from marked_trails import MIN_PARK_KM, MIN_PARK_SHARE, annotate_approaches, build_marked_trails
 from park_boundary import PARK_BUFFER_M, ParkBoundary, select_park_relation
 from trail_geometry import VITOSHA_BOUNDS, haversine_km, sample_line, shortest_path, trail_graph
@@ -34,6 +35,8 @@ HUT_DETAIL_SOURCE = WORK / "vitosha-huts-details-overpass.json"
 MARKED_TRAIL_SOURCE = WORK / "vitosha-hiking-routes-overpass.json"
 PARK_SOURCE = WORK / "vitosha-park-boundary-overpass.json"
 CURATED_HUTS = WORK / "hut-details.curated.json"
+LIFT_SOURCE = WORK / "vitosha-aerialways-overpass.json"
+LIFT_STATUS = WORK / "lift-status.curated.json"
 ROUTE_CACHE = WORK / "brouter-cache"
 ROUTE_WORKERS = 2
 VIA_TRAIL_SOURCE = "BRouter hiking-beta via OSM marked trails"
@@ -96,6 +99,25 @@ HUT_IDS = {
     4641743876,
     180212595,
     180212603,
+}
+
+# Mountain shelters (OSM amenity=shelter, basic or weather huts) inside the park, for the shelter layer.
+# They are places to know about, not trailheads: approaches still start only from HUT_IDS, so adding
+# a shelter never changes a summit's three approaches. Names follow the usual "з. <name>" form.
+SHELTER_IDS = {
+    3959160191: ("з. Ушите", "Ushite Shelter"),
+    2833539135: ("з. Самара", "Samara Shelter"),
+    1241039390: ("з. Смильо", "Smilyo Shelter"),
+    393035740: ("з. Меча чешма", "Mecha Cheshma Shelter"),
+    2628270475: ("з. Синята стрела", "Sinyata Strela Shelter"),  # the new shelter; OSM also keeps the old one, 2828486661
+    2837696011: ("Копчелийски заслон", "Kopcheliyski Shelter"),
+    3725935769: ("з. Чакало", "Chakalo Shelter"),
+    3733283002: ("з. Живата вода", "Zhivata Voda Shelter"),
+    3958685556: ("з. Сопо", "Sopo Shelter"),
+    7862291528: ("з. 2050", "2050 Shelter"),
+    56058809: ("з. Кикиш", "Kikish Shelter"),
+    368748844: ("з. Дивия бик", "Diviya Bik Shelter"),
+    536711178: ("з. Бохо", "Boho Shelter"),
 }
 
 # OSM names these tourist-society lodges as huts ("х."); use the names from the park directorate's list.
@@ -163,6 +185,15 @@ def element_coord(element):
     return [float(center["lon"]), float(center["lat"])]
 
 
+# Summit heights checked against varhove.info, which lists the surveyed height where OSM's
+# `ele` differs; each entry names its page so the change stays traceable.
+ELEVATION_CORRECTIONS = {
+    274078176: (2191, "https://varhove.info/malak-rezen/"),  # Малък Резен, OSM 2182
+    3960073757: (2173, "https://varhove.info/yarlovski-kupen/"),  # Ярловски Купен, OSM 2164
+    274078118: (1930, "https://varhove.info/goliam-kupen-1930/"),  # Голям Купен, OSM 1942
+}
+
+
 def build_peaks(osm):
     west, south, east, north = VITOSHA_CORE
     candidates = []
@@ -196,13 +227,19 @@ def build_peaks(osm):
                 "geometry": {"type": "Point", "coordinates": [round(lon, 7), round(lat, 7)]},
             }
         )
+        if element["id"] in ELEVATION_CORRECTIONS:
+            corrected, source = ELEVATION_CORRECTIONS[element["id"]]
+            props = candidates[-1]["properties"]
+            props["elevation_m"] = corrected
+            props["source_names"] += f"; elevation {source}"
+            props["notes"] = f"OSM natural=peak node position; elevation {corrected} m from {source} (OSM ele {elevation} m)."
     return sorted(candidates, key=lambda feature: feature["properties"]["elevation_m"], reverse=True)[:PEAK_LIMIT]
 
 
 def build_huts(osm):
     huts = []
     for element in osm["elements"]:
-        if element["id"] not in HUT_IDS:
+        if element["id"] not in HUT_IDS and element["id"] not in SHELTER_IDS:
             continue
         tags = element.get("tags", {})
         raw_name = tags.get("name:bg") or tags.get("name") or f"OSM {element['id']}"
@@ -210,13 +247,15 @@ def build_huts(osm):
         name_en = tags.get("name:en") or HUT_ENGLISH.get(name_bg) or name_bg
         if element["id"] in HUT_NAMES:
             name_bg, name_en = HUT_NAMES[element["id"]]
+        if element["id"] in SHELTER_IDS:
+            name_bg, name_en = SHELTER_IDS[element["id"]]
         lon, lat = element_coord(element)
         elevation = tags.get("ele")
         try:
             elevation = round(float(str(elevation).replace(",", "."))) if elevation is not None else None
         except ValueError:
             elevation = None
-        kind = "shelter" if tags.get("amenity") == "shelter" or "з." in name_bg.lower() else "hut"
+        kind = "shelter" if element["id"] in SHELTER_IDS or tags.get("amenity") == "shelter" or "з." in name_bg.lower() else "hut"
         huts.append(
             {
                 "type": "Feature",
@@ -228,6 +267,8 @@ def build_huts(osm):
                     "kind": kind,
                     "source_names": f"OpenStreetMap {element['type']} {element['id']}",
                     "osm_id": element["id"],
+                    # A shelter from SHELTER_IDS is shown on the map but starts no approach.
+                    **({"trailhead": False} if element["id"] in SHELTER_IDS else {}),
                 },
                 "geometry": {"type": "Point", "coordinates": [round(lon, 7), round(lat, 7)]},
             }
@@ -380,7 +421,7 @@ def start_clusters(huts):
 
 def select_approaches(peaks, huts):
     """Each summit gets its three nearest distinct open trailheads; every other open hut gets its nearest summit."""
-    open_huts = [hut for hut in huts if not hut_closed(hut)]
+    open_huts = [hut for hut in huts if not hut_closed(hut) and hut["properties"].get("trailhead", True)]
     clusters = start_clusters(open_huts)
     distance = lambda peak, hut: haversine_km(peak["geometry"]["coordinates"], hut["geometry"]["coordinates"])
     order = lambda peak, hut: (distance(peak, hut), hut["properties"]["id"])
@@ -483,7 +524,11 @@ def main():
     curated = read_json(CURATED_HUTS)
     peaks = build_peaks(peak_capture)
     huts = build_huts(hut_capture)
-    enrich_huts(huts, hut_details, curated)
+    # The detail capture lists the lodges; shelters carry their tags in the POI capture.
+    shelter_elements = [element for element in hut_capture["elements"] if element["id"] in SHELTER_IDS]
+    if len(shelter_elements) != len(SHELTER_IDS):
+        raise ValueError("The POI capture must contain every configured shelter")
+    enrich_huts(huts, {**hut_details, "elements": hut_details["elements"] + shelter_elements}, curated)
     boundary = ParkBoundary(select_park_relation(park_capture["elements"]))
     trails, raw_lines, excluded = build_marked_trails(trail_capture, boundary)
     collection = feature_collection(trails)
@@ -502,6 +547,16 @@ def main():
     write_json(DATA / "huts.geojson", feature_collection(huts))
     write_json(DATA / "hut-routes.geojson", feature_collection(routes))
     write_json(DATA / "marked-trails.geojson", collection)
+    lift_capture = read_json(LIFT_SOURCE)
+    lift_status = read_json(LIFT_STATUS)
+    write_json(DATA / "lifts.geojson", {
+        "type": "FeatureCollection",
+        "license": OSM_LICENSE,
+        "osm_snapshot": lift_capture["osm3s"]["timestamp_osm_base"],
+        "capture_source": lift_capture["capture_source"],
+        "sources": lift_status["sources"],
+        "features": build_lifts(lift_capture, lift_status, VITOSHA_CORE),
+    })
     write_json(
         DATA / "data-quality.json",
         {

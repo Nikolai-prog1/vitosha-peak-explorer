@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import htm from "htm";
-import { loadCesium } from "./cesium-map.js?v=vitosha-passports-20261129";
+import { loadCesium } from "./cesium-map.js?v=vitosha-layers-20261207";
 import { withAbort } from "./requests.js?v=vitosha-planning-20261005";
-import { translate, formatNumber } from "./i18n.js?v=vitosha-passports-20261129";
+import { translate, formatNumber } from "./i18n.js?v=vitosha-lifts-20261207";
 
 const html = htm.bind(React.createElement);
 

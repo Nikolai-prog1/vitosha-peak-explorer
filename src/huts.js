@@ -1,4 +1,4 @@
-import { placeName } from "./i18n.js?v=vitosha-passports-20261129";
+import { placeName } from "./i18n.js?v=vitosha-lifts-20261207";
 
 // A summit's own approaches: its three nearest distinct open trailheads.
 export const PEAK_APPROACH = "nearest-routable-huts";
@@ -32,6 +32,16 @@ export function buildHutIndex(huts, hutRoutes) {
   return index;
 }
 
+// "х. Алеко", "хижа Алеко" and "з. Ушите" sort by their own name, not under "Х" or "З".
+const NAME_PREFIX = /^(?:х\.|хижа|з\.|заслон|hut|shelter)\s+/i;
+export function hutSortName(hut, language) {
+  return placeName(hut, language).replace(NAME_PREFIX, "").replace(/^[„"«]/, "");
+}
+/** Huts A to Я (A to Z in English), by their name without the "hut"/"shelter" prefix. */
+export function hutsByName(huts, language) {
+  return [...huts].sort((left, right) => hutSortName(left, language).localeCompare(hutSortName(right, language), language, { sensitivity: "base" })
+    || left.properties.id.localeCompare(right.properties.id, "en"));
+}
 export function hutsSorted(huts, mode, language) {
   const elevation = hut => hut.properties.elevation_m ?? -Infinity;
   return [...huts].sort((left, right) => {

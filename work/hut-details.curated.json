@@ -990,6 +990,487 @@
         "ref": "park",
         "checked": "2026-11-20"
       }
+    },
+    "hut-3959160191": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-2833539135": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-1241039390": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-393035740": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-2837696011": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-3725935769": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-3733283002": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-3958685556": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-7862291528": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-56058809": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-368748844": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-536711178": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
+    },
+    "hut-2628270475": {
+      "website": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "capacity_beds": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "food": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "water": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "season": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_bg": {
+        "value": null,
+        "source": null,
+        "checked": null
+      },
+      "notes_en": {
+        "value": null,
+        "source": null,
+        "checked": null
+      }
     }
   }
 }

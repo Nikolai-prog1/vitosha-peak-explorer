@@ -1,4 +1,4 @@
-import { formatNumber, translate } from "./i18n.js?v=vitosha-passports-20261129";
+import { formatNumber, translate } from "./i18n.js?v=vitosha-lifts-20261207";
 
 const FACTS = [
   ["capacity_beds", "hutBeds"], ["opening_hours", "hutHours"], ["drinking_water", "hutWater"],

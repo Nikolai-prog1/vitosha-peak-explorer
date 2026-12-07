@@ -4,6 +4,7 @@ from pathlib import Path
 from build_vitosha_data import (HUT_APPROACH_MODE, OSM_LICENSE, PARK_SOURCE, PEAK_APPROACH_MODE, ROUTES_PER_PEAK, START_CLUSTER_M,
                                 VIA_TRAIL_SOURCE, haversine_km, read_json)
 from hut_data import HUT_KINDS, HUT_STATUSES, MANUAL_SOURCES, checked_date, valid_detail_value
+from lifts import LIFT_CLASSES, LIFT_STATUSES
 from marked_trails import MIN_PARK_KM, MIN_PARK_SHARE, OTHER_WAY_ROLES, TRAIL_COLOURS, TRAIL_NETWORKS
 from park_boundary import PARK_BUFFER_M, ParkBoundary, select_park_relation
 from trail_geometry import VITOSHA_BOUNDS
@@ -76,6 +77,9 @@ for hut in huts:
     assert status is None or (status["value"] in HUT_STATUSES and status["source"] == "manual" and status["checked"]), f"{props['id']}: unsourced status"
     hut_ids.add(props["id"])
 closed_huts = {hut["properties"]["id"] for hut in huts if "status" in hut["properties"]["details"]}
+# Shelters marked trailhead: false are map places only; every other open hut starts an approach.
+assert all(hut["properties"]["trailhead"] is False and hut["properties"]["kind"] == "shelter" for hut in huts if "trailhead" in hut["properties"]), "only shelters may be marked as non-trailheads"
+not_trailheads = {hut["properties"]["id"] for hut in huts if hut["properties"].get("trailhead") is False}
 
 trails_by_id = {}
 for trail in marked_trails:
@@ -155,7 +159,7 @@ for route in routes:
 assert all(len(starts) == ROUTES_PER_PEAK for starts in per_peak.values()), f"every peak needs {ROUTES_PER_PEAK} approaches"
 for peak_id, starts in per_peak.items():
     assert all(haversine_km(left, right) * 1000 >= START_CLUSTER_M for index, left in enumerate(starts) for right in starts[index + 1:]), f"{peak_id}: two approaches share a trailhead"
-assert routed_huts == hut_ids - closed_huts, f"open huts without an approach: {sorted(hut_ids - closed_huts - routed_huts)}"
+assert routed_huts == hut_ids - closed_huts - not_trailheads, f"open huts without an approach: {sorted(hut_ids - closed_huts - not_trailheads - routed_huts)}"
 assert quality["approach_selection"] == {"per_peak": ROUTES_PER_PEAK, "start_cluster_m": START_CLUSTER_M, "closed_huts_excluded": True}
 assert quality["peak_count"] == len(peaks)
 assert quality["hut_count"] == len(huts)
@@ -183,4 +187,29 @@ assert quality["route_counts"]["approximate"] == sum(route["properties"]["geomet
 assert quality["route_counts"]["with_elevation_profile"] == sum(route["properties"]["profile_elevations_m"] is not None for route in routes)
 assert quality["route_counts"]["via_marked_trails"] == sum(route["properties"]["source"] == VIA_TRAIL_SOURCE for route in routes)
 
-print(f"Validated {len(peaks)} peaks, {len(huts)} huts, {len(routes)} approaches and {len(marked_trails)} marked trails within the park + {PARK_BUFFER_M} m.")
+# Lifts and tows: OSM lines with a sourced operating status, in [lon, lat] order.
+lift_collection = load("lifts.geojson")
+assert lift_collection["type"] == "FeatureCollection" and lift_collection["license"] == OSM_LICENSE
+assert lift_collection["capture_source"] in {"overpass", "geofabrik bulgaria-latest"} and lift_collection["osm_snapshot"].endswith("Z")
+lift_sources = lift_collection["sources"]
+assert lift_sources and all(source["label_bg"].strip() and source["label_en"].strip() and checked_date(source["checked"]) for source in lift_sources.values())
+lifts = lift_collection["features"]
+assert len(lifts) >= 3 and any(lift["properties"]["status"] == "open" for lift in lifts), "Expected running and closed lifts"
+lift_ids = set()
+for lift in lifts:
+    props, line = lift["properties"], lift["geometry"]["coordinates"]
+    label = props["id"]
+    assert lift["geometry"]["type"] == "LineString" and len(line) >= 2, f"{label}: expected a LineString"
+    assert props["id"] == f"lift-{props['osm_id']}" and props["id"] not in lift_ids, f"{label}: id"
+    assert props["osm_url"] == f"https://www.openstreetmap.org/way/{props['osm_id']}", f"{label}: OSM link"
+    assert props["name_bg"].strip() and props["name_en"].strip(), f"{label}: names"
+    assert LIFT_CLASSES.get(props["kind"]) == props["class"] and props["status"] in LIFT_STATUSES and props["status_ref"] in lift_sources, f"{label}: kind or status"
+    for point in line:
+        validate_coordinates(point, label)
+    length = sum(haversine_km(left, right) for left, right in zip(line, line[1:])) * 1000
+    assert abs(length - props["length_m"]) <= 1 and 20 <= length <= 8000, f"{label}: length"
+    for field in ("occupancy", "capacity_per_hour"):
+        assert props[field] is None or (type(props[field]) is int and props[field] > 0), f"{label}: {field}"
+    lift_ids.add(props["id"])
+
+print(f"Validated {len(peaks)} peaks, {len(huts)} huts, {len(routes)} approaches, {len(marked_trails)} marked trails and {len(lifts)} lifts within the park + {PARK_BUFFER_M} m.")
