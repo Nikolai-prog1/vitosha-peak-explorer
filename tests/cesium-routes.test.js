@@ -1,8 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { Cartesian3, Color, JulianDate } from "@cesium/core";
-import { EntityCollection, PolylineDashMaterialProperty } from "@cesium/engine";
-import { createRouteLayer } from "../src/cesium-map.js";
+import { EntityCollection, Ion, IonImageryProvider, PolylineDashMaterialProperty, Resource } from "@cesium/engine";
+import { createRouteLayer, requestAerialImagery } from "../src/cesium-map.js";
+
+test("an imagery retry requests the endpoint again after a temporary failure", { timeout: 5000 }, async t => {
+  const requests = [];
+  const server = createServer((request, response) => {
+    requests.push(request.url);
+    response.setHeader("Content-Type", "application/json");
+    if (requests.length === 1) {
+      response.statusCode = 503;
+      response.end("{}");
+      return;
+    }
+    response.end(JSON.stringify({
+      type: "IMAGERY", externalType: "URL_TEMPLATE", attributions: [],
+      options: { url: `http://127.0.0.1:${server.address().port}/tiles/{z}/{x}/{y}.png` },
+    }));
+  });
+  const listening = once(server, "listening");
+  server.listen(0, "127.0.0.1");
+  await listening;
+  const originalServer = Ion.defaultServer, originalToken = Ion.defaultAccessToken;
+  t.after(() => {
+    Ion.defaultServer = originalServer;
+    Ion.defaultAccessToken = originalToken;
+    return new Promise(resolve => server.close(resolve));
+  });
+  Ion.defaultServer = new Resource({ url: `http://127.0.0.1:${server.address().port}/` });
+  Ion.defaultAccessToken = "imagery-retry-fixture";
+  const Cesium = { Ion, IonImageryProvider };
+
+  await assert.rejects(requestAerialImagery(Cesium));
+  assert.ok(await requestAerialImagery(Cesium, 1) instanceof IonImageryProvider);
+  assert.deepEqual(requests, Array(2).fill("/v1/assets/2/endpoint?access_token=imagery-retry-fixture"));
+});
 
 function harness() {
   const added = [];

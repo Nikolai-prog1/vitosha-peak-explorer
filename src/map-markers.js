@@ -1,10 +1,8 @@
-export function peakMarkerSvg(selected, gradientId = "map-active-peak") {
+export function peakMarkerSvg(selected) {
   if (!selected) return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3.5 26.5 16 4.5l12.5 22H3.5Z" fill="rgba(238,241,232,.82)" stroke="#173f34" stroke-width="2.2" stroke-linejoin="round"/><path d="m16 4.5 4.4 7.8-3.1-1.4-3 1.4L16 4.5Z" fill="#173f34" fill-opacity=".92"/></svg>`;
   return `<svg viewBox="0 0 36 36" aria-hidden="true">
-    <defs><linearGradient id="${gradientId}" x1="5" y1="30" x2="29" y2="5" gradientUnits="userSpaceOnUse"><stop stop-color="#1576ff"/><stop offset="1" stop-color="#79e7ff"/></linearGradient></defs>
-    <path d="M2.8 29.2 12.7 11l4.1 6.1L22.4 5l10.8 24.2H2.8Z" fill="url(#${gradientId})" stroke="#e9fbff" stroke-width="2" stroke-linejoin="round"/>
-    <path d="m12.7 11 2.8 4.2 1.3 1.9 2-4.3 3.6-7.8 3.5 7.9-3.2-1.5-2.6 1.8-2.6-1.4-2 1.2-2.8-2Z" fill="#f5fdff" fill-opacity=".92"/>
-    <path d="m7.5 27 6.2-9.2 3.3 4.8 4.2-6.1 6.3 10.5" fill="none" stroke="#083d83" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M2.8 29.2 12.7 11l4.1 6.1L22.4 5l10.8 24.2H2.8Z" fill="#d9b47c" stroke="#0a1220" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="m9 25 4.4-7.4 4.5 6.8 4.5-11.2L28 25" fill="none" stroke="#0a1220" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`;
 }
 

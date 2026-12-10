@@ -2,16 +2,16 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createRoot } from "react-dom/client";
 import htm from "htm";
 import { ChevronDown, ChevronUp, CircleHelp, CloudSun, ExternalLink, Footprints, House, Layers, LocateFixed, MapPinned, Mountain, Navigation, RotateCcw, Search, Tent, TreePine, TriangleAlert, X } from "@vitosha/icons";
-import { createCesiumMap } from "./cesium-map.js?v=vitosha-lifts-20261207";
+import { createCesiumMap } from "./cesium-map.js?v=vitosha-interactions-20261210";
 import { appLocation, getAppConfig } from "./config.js?v=vitosha-pages-20261024-1";
-import { EMPTY_EXPLORER_DATA, loadExplorerData } from "./explorer-data.js?v=vitosha-layers-20261207";
-import { translate, placeName, formatNumber } from "./i18n.js?v=vitosha-lifts-20261207";
-import { buildHutIndex, hutClosed, hutsByName, hutKindKey, PEAK_APPROACH, summitApproaches } from "./huts.js?v=vitosha-layers-20261207";
+import { EMPTY_EXPLORER_DATA, loadExplorerData } from "./explorer-data.js?v=vitosha-additional-peaks-20261210";
+import { translate, placeName, formatNumber } from "./i18n.js?v=vitosha-unslop-20261210";
+import { buildHutIndex, hutClosed, hutsByName, hutKindKey, PEAK_APPROACH, RETAINED_APPROACH, summitApproaches } from "./huts.js?v=vitosha-additional-peaks-20261210";
 import { formatWebsiteHref } from "./hut-details.js?v=vitosha-huts-20261120-2";
-import { FOUNTAIN_MARKER_SVG, hazardMarkerSvg, hutMarkerSvg, liftBadgeSvg, peakMarkerSvg, REPORT_MARKER_SVG } from "./map-markers.js?v=vitosha-lifts-20261207";
-import { MapPopup, OSM_COPYRIGHT } from "./map-popup.js?v=vitosha-lifts-20261207";
-import { DEFAULT_LAYERS, LayerPanel, layerOn } from "./map-legend.js?v=vitosha-lifts-20261207";
-import { RouteFilterBar, RouteFilterButton } from "./route-filter-ui.js?v=vitosha-header-20261207";
+import { FOUNTAIN_MARKER_SVG, hazardMarkerSvg, hutMarkerSvg, liftBadgeSvg, peakMarkerSvg, REPORT_MARKER_SVG } from "./map-markers.js?v=vitosha-unslop-20261210";
+import { MapPopup, OSM_COPYRIGHT } from "./map-popup.js?v=vitosha-additional-peaks-20261210";
+import { DEFAULT_LAYERS, LayerPanel, layerOn } from "./map-legend.js?v=vitosha-unslop-20261210";
+import { RouteFilterBar, RouteFilterButton } from "./route-filter-ui.js?v=vitosha-seasons-20261210";
 import { approachBand, EMPTY_ROUTE_FILTER, activeFilterCount, mapPlaces, matchesRouteFilter, passportFilterFacts, passportFountains, passportsNear, placesAlong } from "./route-links.js?v=vitosha-layers-20261207";
 import { APPROACH_LINE_COLOR } from "./route-lines-layer.js?v=vitosha-layers-20261207";
 import { passportColor } from "./route-colors.js?v=vitosha-layers-20261207";
@@ -21,23 +21,25 @@ import { restoreFocus } from "./focus-management.js?v=vitosha-trails-20261119-4"
 import { contextualTrailIds, trailColor, VIA_MARKED_TRAILS, visibleMarkings } from "./trail-display.js?v=vitosha-polish-20261120";
 import { routeFacts, routeDifficulty, parsePlanHash, sharedPlanUrl, createGpx, resolveSavedPlan } from "./planning.js?v=vitosha-camera-20261005-2";
 import { WORKSPACE_KEY, LEGACY_REPORTS_KEY, PREFERENCES_KEY, MAX_BACKUP_BYTES, readWorkspace, commitWorkspace, createBackup, parseBackup, mergeWorkspaces, readLanguage, writeLanguage, parseNoteCoordinates } from "./local-workspace.js?v=vitosha-accessibility-20261005-2";
-import { ApproachPlanner, PersonalLibrary, PlanningDialog, ReportDialog } from "./planning-ui.js?v=vitosha-huts-20261120-2";
-import { SummitWeather } from "./weather-ui.js?v=vitosha-huts-20261120-2";
+import { ApproachPlanner, PersonalLibrary, PlanningDialog, ReportDialog } from "./planning-ui.js?v=vitosha-interactions-20261210";
+import { SummitWeather } from "./weather-ui.js?v=vitosha-interactions-20261210";
 import { useOfflineFacts, OfflineFactsPanel } from "./offline-ui.js?v=vitosha-huts-20261120-2";
-import { FileExportDialog } from "./file-export-ui.js?v=vitosha-huts-20261120-2";
-import { SafetyDisclaimer } from "./safety-disclaimer.js?v=vitosha-huts-20261120-2";
-import { COVER_SUMMIT, CoverScene } from "./cover-scene.js?v=vitosha-huts-20261120-2";
+import { FileExportDialog } from "./file-export-ui.js?v=vitosha-interactions-20261210";
+import { SafetyDisclaimer } from "./safety-disclaimer.js?v=vitosha-interactions-20261210";
+import { COVER_SUMMIT, CoverScene } from "./cover-scene.js?v=vitosha-interactions-20261210";
+import { SummitPhoto } from "./summit-photo.js?v=vitosha-additional-peaks-20261210";
 import { loadTrailPassports, makePassportMarkerElement, TrailPassportPanel } from "./trail-passports.js?v=vitosha-layers-20261207";
 import { liftLayerKey, liftMidpoint, loadLifts, sortLifts } from "./lifts.js?v=vitosha-lifts-20261207";
 
 const html = htm.bind(React.createElement);
 const APP_CONFIG = getAppConfig();
-const COVER_BASE = `${appLocation().publicBase}assets`;
+const ASSET_BASE = `${appLocation().publicBase}assets`;
 // The fourth colour belongs to a hut-only approach chosen from a hut card.
 const ROUTE_COLORS = ["#ff6b2c", "#2f80ed", "#a259ff", "#0f8b6d"];
 function Icon({ component: Component, size = 17 }) { return html`<${Component} size=${size} strokeWidth=${1.9} aria-hidden="true" />`; }
 function browserStorage() { try { return window.localStorage; } catch { return null; } }
 function formatCoord(value) { return Number(value).toFixed(5); }
+function revealPlanLink(node) { node?.scrollIntoView({ block: "nearest" }); }
 // DAV/Swiss rule of thumb: the larger of horizontal and vertical time plus half the smaller.
 function climbMinutes(km, ascent) { const horizontal = km / 4 * 60, vertical = Math.max(0, ascent) / 300 * 60; return Math.round((Math.max(horizontal, vertical) + Math.min(horizontal, vertical) / 2) / 5) * 5; }
 
@@ -126,9 +128,13 @@ function ConnectionStatus({ mapPhase, dataPhase, onRetryData, onRetryMap, offlin
 function App() {
   const offlineState = useOfflineFacts(APP_CONFIG.offlineLaunch);
   const [mapRevision, setMapRevision] = useState(0);
-  const retryMap = useCallback(() => setMapRevision(value => value + 1), []);
   const mapNode = useRef(null), mapRef = useRef(null), summitPanelRef = useRef(null), importInputRef = useRef(null);
-  const searchRef = useRef(null), comboRef = useRef(null), summitHeadingRef = useRef(null);
+  const summitContentRef = useRef(null);
+  const retryMap = () => {
+    mapNode.current?.focus({ preventScroll: true });
+    setMapRevision(value => value + 1);
+  };
+  const searchRef = useRef(null), comboRef = useRef(null), summitHeadingRef = useRef(null), planHeadingRef = useRef(null);
   const noteButtonRef = useRef(null), placementCancelRef = useRef(null);
   const popupRef = useRef(null), popupReturnFocus = useRef(undefined);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -157,7 +163,11 @@ function App() {
   // Until the first click, entry or map gesture the map shows only the three intro places.
   const [intro, setIntro] = useState(() => !parsePlanHash(window.location.hash).peakId);
   const [spotId, setSpotId] = useState(null);
-  const { data, phase: dataPhase, retry: retryData } = useExplorerData();
+  const { data, phase: dataPhase, retry: reloadExplorerData } = useExplorerData();
+  const retryData = () => {
+    summitPanelRef.current?.focus({ preventScroll: true });
+    reloadExplorerData();
+  };
   const [language, setLanguage] = useState(() => parsePlanHash(window.location.hash).language || readLanguage(browserStorage()));
   const [selectedPeakId, setSelectedPeakId] = useState(() => parsePlanHash(window.location.hash).peakId || null);
   const [selectedHutId, setSelectedHutId] = useState(null), [query, setQuery] = useState(""), [sortMode, setSortMode] = useState("elevation-desc");
@@ -174,7 +184,7 @@ function App() {
   const [notice, setNotice] = useState(""), [actionError, setActionError] = useState(""), [shareUrl, setShareUrl] = useState(""), [importPreview, setImportPreview] = useState(null);
   const [fileExport, setFileExport] = useState(null), [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [showCover, setShowCover] = useState(() => !parsePlanHash(window.location.hash).peakId);
-  const coverEnterRef = useRef(null), brandRef = useRef(null);
+  const coverEnterRef = useRef(null);
   const [coverSceneFailed, setCoverSceneFailed] = useState(false);
   // The cover's own 3D scene needs the same map access as the explorer.
   const coverSceneEnabled = showCover && !APP_CONFIG.configurationUnavailable && !APP_CONFIG.offlineLaunch && navigator.onLine !== false;
@@ -202,11 +212,15 @@ function App() {
   const visibleRouteCandidates = useMemo(() => routeCandidates.filter(candidate => candidate.visible), [routeCandidates]);
   const activeRoute = routeCandidates.find(candidate => candidate.active) || null;
   const listedHuts = useMemo(() => hutsByName(data.huts, language), [data.huts, language]);
-  const hutIndex = useMemo(() => buildHutIndex(data.huts, data.hutRoutes), [data.huts, data.hutRoutes]);
+  const currentApproaches = useMemo(() => data.hutRoutes.filter(route => route.properties.ranking_mode !== RETAINED_APPROACH), [data.hutRoutes]);
+  const hutIndex = useMemo(() => buildHutIndex(data.huts, currentApproaches), [data.huts, currentApproaches]);
   const peakIndex = useMemo(() => new Map(data.peaks.map(peak => [peak.properties.id, peak])), [data.peaks]);
   const routeIndex = useMemo(() => new Map(data.hutRoutes.map(route => [route.properties.id, route])), [data.hutRoutes]);
   const trailIndex = useMemo(() => new Map(data.markedTrails.map(trail => [trail.properties.id, trail])), [data.markedTrails]);
-  const popupHutId = mapPopup?.kind === "hut" ? mapPopup.feature.properties.id : null;
+  const panelOpen = isMobile ? sheet !== "peek" : !detailsPanelCollapsed;
+  const popupInPanel = Boolean(mapPopup && (isMobile || mapPhase !== "ready"));
+  const popupVisible = Boolean(mapPopup && (!popupInPanel || panelOpen));
+  const popupHutId = popupVisible && mapPopup.kind === "hut" ? mapPopup.feature.properties.id : null;
   const contextualIds = useMemo(() => {
     const hutRoutes = popupHutId === null ? undefined :
       (hutIndex.get(popupHutId)?.approaches ?? []).map(approach => routeIndex.get(approach.routeId)).filter(Boolean);
@@ -219,13 +233,17 @@ function App() {
     open: data.huts.filter(hut => hut.properties.kind !== "shelter" && !hutClosed(hut)).length,
     closed: data.huts.filter(hut => hut.properties.kind !== "shelter" && hutClosed(hut)).length,
   }), [data.huts]);
-  const popupInPanel = Boolean(mapPopup && (isMobile || mapPhase !== "ready"));
   const activeTrailReport = trailReports.find(report => report.id === activeReportId) || null;
   const clearMarkers = ref => { ref.current.forEach(marker => marker.remove()); ref.current = []; };
   const resetView = useCallback(() => { mapRef.current?.resetView(); setMapStatus("map3d"); }, []);
   const focusPeak = useCallback((peak, close = false) => { if (!mapRef.current || !peak) return; mapRef.current.focusPeak(peak, close); setMapStatus(close ? "summitFocused" : "selectedSummit"); }, []);
   const focusRouteCandidates = useCallback((candidates, summit = selectedPeak) => { const entries = Array.isArray(candidates) ? candidates : [candidates]; mapRef.current?.focusRoutes(entries, summit); setMapStatus(entries.length > 1 ? "routesAll" : "routeShown"); }, [selectedPeak]);
-  const selectPeak = useCallback(peak => { setMapPopup(null); setSelectedPeakId(peak.properties.id); setSelectedHutId(null); setRouteViewMode("none"); setDetailsPanelCollapsed(false); setSheet(current => current === "peek" ? "half" : current); if (summitPanelRef.current) summitPanelRef.current.scrollTop = 0; focusPeak(peak); }, [focusPeak]);
+  const selectPeak = useCallback(peak => {
+    setMapPopup(null); setSelectedPeakId(peak.properties.id); setSelectedHutId(null); setRouteViewMode("none");
+    setDetailsPanelCollapsed(false); setSheet(current => current === "peek" ? "half" : current);
+    summitContentRef.current?.scrollTo(0, 0);
+    setPendingFocus("details"); focusPeak(peak);
+  }, [focusPeak]);
   const selectRoute = useCallback((candidate, summit) => { setMapPopup(null); setSelectedHutId(candidate.feature.properties.id); setRouteViewMode("single"); focusRouteCandidates(candidate, summit); }, [focusRouteCandidates]);
   const focusHut = hut => {
     if (!mapRef.current) return;
@@ -250,7 +268,6 @@ function App() {
     if (!selection) return;
     selectPeak(selection.peak);
     selectRoute(selection.candidate, selection.peak);
-    setPendingFocus("details");
   };
   useLayoutEffect(() => { hutMarkerClickRef.current = openHut; });
   useLayoutEffect(() => {
@@ -264,7 +281,7 @@ function App() {
     if (!node) return undefined;
     const focusTitle = () => node.querySelector("h2").focus({ preventScroll: true });
     if (popupInPanel) {
-      summitPanelRef.current.scrollTop = 0;
+      node.parentElement.scrollTop = 0;
       focusTitle();
       return undefined;
     }
@@ -275,7 +292,7 @@ function App() {
     return mapRef.current?.trackPopup(node, { ...anchor, marker }, focusTitle);
   }, [mapPopup, popupInPanel]);
   useEffect(() => {
-    if (!mapPopup) return undefined;
+    if (!popupVisible) return undefined;
     const onEscape = event => {
       if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
       event.preventDefault();
@@ -283,18 +300,36 @@ function App() {
     };
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [mapPopup, closeMapPopup]);
-  const pickFromCombo = peak => { selectPeak(peak); setQuery(""); setComboOpen(false); searchRef.current?.blur(); };
+  }, [popupVisible, closeMapPopup]);
+  const pickFromCombo = peak => { selectPeak(peak); setQuery(""); setComboOpen(false); };
   const comboKey = event => {
-    if (event.key === "ArrowDown") { event.preventDefault(); setComboOpen(true); setActiveIndex(index => Math.min(index + 1, filteredPeaks.length - 1)); }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setComboOpen(true);
+      setActiveIndex(index => comboOpen ? Math.max(0, Math.min(index + 1, filteredPeaks.length - 1)) : 0);
+    }
     else if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex(index => Math.max(index - 1, 0)); }
-    else if (event.key === "Enter" && filteredPeaks[activeIndex]) { event.preventDefault(); pickFromCombo(filteredPeaks[activeIndex]); }
-    else if (event.key === "Escape" && comboOpen) { event.preventDefault(); setComboOpen(false); }
+    else if (event.key === "Enter" && comboOpen && filteredPeaks[activeIndex]) { event.preventDefault(); pickFromCombo(filteredPeaks[activeIndex]); }
+  };
+  const closeComboWithEscape = event => {
+    if (event.key !== "Escape" || !comboOpen) return;
+    event.preventDefault();
+    searchRef.current?.focus();
+    setComboOpen(false);
+  };
+  const sortSummits = mode => {
+    setSortMode(mode);
+    setActiveIndex(0);
   };
   const openChooser = () => { setComboOpen(true); setPendingFocus("search"); };
   const skipToDetails = event => { event.preventDefault(); setDetailsPanelCollapsed(false); setSheet(current => current === "peek" ? "half" : current); setPendingFocus("details"); };
   const cancelNotePlacement = useCallback(() => { reportPlacementActiveRef.current = false; setReportPlacementActive(false); setDetailsPanelCollapsed(false); setSheet("half"); setPendingFocus("note"); }, []);
-  const clearSelection = useCallback(() => { setMapPopup(null); setSelectedPeakId(null); setSelectedHutId(null); setRouteViewMode("none"); setDetailsPanelCollapsed(false); if (summitPanelRef.current) summitPanelRef.current.scrollTop = 0; resetView(); }, [resetView]);
+  const clearSelection = useCallback(() => {
+    setMapPopup(null); setSelectedPeakId(null); setSelectedHutId(null); setRouteViewMode("none");
+    setDetailsPanelCollapsed(false);
+    summitContentRef.current?.scrollTo(0, 0);
+    setPendingFocus("details"); resetView();
+  }, [resetView]);
   const enterExplorer = (peak = null) => { setShowCover(false); setPendingFocus("details"); if (peak) selectPeak(peak); else if (!selectedPeak) setSheet("half"); };
   const cycleSheet = () => setSheet(current => current === "peek" ? "half" : current === "half" ? "full" : "peek");
 
@@ -310,7 +345,6 @@ function App() {
     document.addEventListener("pointerdown", outside); return () => document.removeEventListener("pointerdown", outside);
   }, [comboOpen]);
   useEffect(() => { document.getElementById(`peak-option-${activeIndex}`)?.scrollIntoView({ block: "nearest" }); }, [activeIndex, comboOpen]);
-  useLayoutEffect(() => { if (showCover) coverEnterRef.current?.focus(); }, [showCover]);
   useEffect(() => {
     if (!showCover) return undefined;
     const leave = event => { if (event.key === "Escape") { event.preventDefault(); setShowCover(false); setPendingFocus("details"); } };
@@ -326,8 +360,21 @@ function App() {
   }, [spotlight, showCover, disclaimerAccepted]);
   useLayoutEffect(() => {
     if (!pendingFocus) return;
-    const target = pendingFocus === "details" ? summitHeadingRef.current || summitPanelRef.current : pendingFocus === "note" ? noteButtonRef.current : searchRef.current;
-    target?.focus(); setPendingFocus(null);
+    const target = {
+      cover: coverEnterRef.current,
+      details: summitHeadingRef.current || summitPanelRef.current,
+      layers: summitContentRef.current?.querySelector("#lp-layers"),
+      note: noteButtonRef.current,
+      plan: planHeadingRef.current,
+      search: searchRef.current,
+    }[pendingFocus];
+    if (pendingFocus === "plan" || pendingFocus === "layers") {
+      target?.scrollIntoView({ block: "start" });
+      target?.focus({ preventScroll: true });
+    } else {
+      target?.focus();
+    }
+    setPendingFocus(null);
   }, [pendingFocus, detailsPanelCollapsed, sheet, isMobile]);
 
   useEffect(() => {
@@ -373,7 +420,7 @@ function App() {
     if (APP_CONFIG.offlineLaunch || (navigator.onLine === false && mapRevision === 0)) { setMapPhase("offline"); setMapStatus("offlinePlanning"); return undefined; }
     initialCameraFramed.current = false; setMapPhase("loading");
     let cancelled = false; const controller = new AbortController();
-    createCesiumMap(mapNode.current, APP_CONFIG.ionAccessToken, { signal: controller.signal, onMove: point => coordsSinkRef.current?.(point), onGesture: () => setIntro(false), onClick: (point, trail, routeLine) => {
+    createCesiumMap(mapNode.current, APP_CONFIG.ionAccessToken, { signal: controller.signal, retryAttempt: mapRevision, onMove: point => coordsSinkRef.current?.(point), onGesture: () => setIntro(false), onClick: (point, trail, routeLine) => {
       if (!reportPlacementActiveRef.current && mapClickRef.current?.(point, trail, routeLine)) return;
       if (!reportPlacementActiveRef.current) {
         if (trail) {
@@ -428,30 +475,30 @@ function App() {
     ...place, label: place.kind === "fountain" ? place.feature.title_bg.split(",")[0] : placeName(place.feature, language), kindLabel: PLACE_KIND_LABELS[place.kind],
   })), [data.peaks, data.huts, fountains, language]);
   // Facts the route filter reads: one record per approach and per passport.
-  const approachFilterFacts = useMemo(() => new Map(data.hutRoutes.map(route => {
+  const approachFilterFacts = useMemo(() => new Map(currentApproaches.map(route => {
     const facts = routeFacts(route), difficulty = routeDifficulty(facts), km = route.properties.distance_km;
     return [route.properties.id, { lengthKm: km, ascentM: facts?.ascent ?? null, durationMin: facts ? climbMinutes(km, facts.ascent) : null, band: approachBand(difficulty?.level), seasons: null }];
-  })), [data.hutRoutes]);
+  })), [currentApproaches]);
   const filterMatches = useMemo(() => ({
     passports: new Set(passportTrails.filter(trail => matchesRouteFilter(passportFilterFacts(trail), routeFilter)).map(trail => trail.id)),
-    approaches: new Set(data.hutRoutes.filter(route => matchesRouteFilter(approachFilterFacts.get(route.properties.id), routeFilter)).map(route => route.properties.id)),
-  }), [passportTrails, data.hutRoutes, approachFilterFacts, routeFilter]);
+    approaches: new Set(currentApproaches.filter(route => matchesRouteFilter(approachFilterFacts.get(route.properties.id), routeFilter)).map(route => route.properties.id)),
+  }), [passportTrails, currentApproaches, approachFilterFacts, routeFilter]);
   const filtering = activeFilterCount(routeFilter) > 0;
   const routeLines = useMemo(() => [
-    ...data.hutRoutes.map(route => ({ key: `approach:${route.properties.id}`, kind: "approach", id: route.properties.id, coordinates: route.geometry.coordinates[0], color: APPROACH_LINE_COLOR })),
+    ...currentApproaches.map(route => ({ key: `approach:${route.properties.id}`, kind: "approach", id: route.properties.id, coordinates: route.geometry.coordinates[0], color: APPROACH_LINE_COLOR })),
     ...passportTrails.map(trail => ({ key: `passport:${trail.id}`, kind: "passport", id: trail.id, coordinates: trail.track.coordinates, color: passportColor(trail) })),
-  ], [data.hutRoutes, passportTrails]);
+  ], [currentApproaches, passportTrails]);
   const approachesShown = !spotlight && layerOn(layers, "approaches"), passportsShown = !spotlight && layerOn(layers, "passports");
   const visibleLineKeys = useMemo(() => [
-    ...(approachesShown ? data.hutRoutes.filter(route => filterMatches.approaches.has(route.properties.id)).map(route => `approach:${route.properties.id}`) : []),
+    ...(approachesShown ? currentApproaches.filter(route => filterMatches.approaches.has(route.properties.id)).map(route => `approach:${route.properties.id}`) : []),
     ...(passportsShown ? passportTrails.filter(trail => filterMatches.passports.has(trail.id) && trail.id !== activePassportId).map(trail => `passport:${trail.id}`) : []),
-  ], [approachesShown, passportsShown, data.hutRoutes, passportTrails, filterMatches, activePassportId]);
+  ], [approachesShown, passportsShown, currentApproaches, passportTrails, filterMatches, activePassportId]);
   const signals = signalState.signals;
   const hazardPlace = hazardOpen ? parseNoteCoordinates(hazardDraft.longitude, hazardDraft.latitude) : null;
   const alongRoute = useCallback((line, exclude) => placesAlong(line, places, { exclude }), [places]);
   const passportAlong = useMemo(() => activePassport ? alongRoute(activePassport.track.coordinates, []) : [], [activePassport, alongRoute]);
   const summitPassports = useMemo(() => selectedPeak ? passportsNear(selectedPeak.geometry.coordinates, passportTrails) : [], [selectedPeak, passportTrails]);
-  const summitHutApproaches = useMemo(() => selectedPeak ? data.hutRoutes.filter(route => route.properties.peak_id === selectedPeak.properties.id && route.properties.ranking_mode !== PEAK_APPROACH) : [], [selectedPeak, data.hutRoutes]);
+  const summitHutApproaches = useMemo(() => selectedPeak ? currentApproaches.filter(route => route.properties.peak_id === selectedPeak.properties.id && route.properties.ranking_mode !== PEAK_APPROACH) : [], [selectedPeak, currentApproaches]);
   useEffect(() => {
     const controller = new AbortController();
     loadTrailPassports({ base: `${appLocation().publicBase}data`, signal: controller.signal })
@@ -617,6 +664,8 @@ function App() {
     const selection = resolveSavedPlan(data, plan); if (!selection) { setNotice("invalidSharedPlan"); return; }
     setMapPopup(null);
     setSelectedPeakId(selection.peak.properties.id); setSelectedHutId(selection.candidate.feature.properties.id); setRouteViewMode("single"); setDetailsPanelCollapsed(false);
+    setSheet(current => current === "peek" ? "half" : current);
+    setPendingFocus("plan");
     focusRouteCandidates(selection.candidate, selection.peak);
   }, [data.hutRoutes, data.peaks, data.huts, focusRouteCandidates]);
   const removePlan = useCallback(id => { if (persistWorkspace({ ...workspace, plans: workspace.plans.filter(plan => plan.routeId !== id) })) setNotice("planRemoved"); }, [workspace, persistWorkspace]);
@@ -751,10 +800,18 @@ function App() {
   const duration = minutes => minutes >= 60 ? t("durationHm", { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, "0") }) : t("durationM", { m: minutes });
   const status = t(dataPhase === "ready" ? "dataReady" : dataPhase === "error" ? "dataError" : "dataLoading");
   const nearest = routeOptions[0];
-  const panelOpen = isMobile || !detailsPanelCollapsed;
   // Desktop panels fold to their header, both on the overview and on a summit.
   const collapseButton = isMobile ? null : html`<button type="button" className="v2-icon" title=${t(detailsPanelCollapsed ? "expandPanel" : "collapsePanel")} aria-label=${t(detailsPanelCollapsed ? "expandPanel" : "collapsePanel")} aria-expanded=${!detailsPanelCollapsed} aria-controls="summit-content" onClick=${() => setDetailsPanelCollapsed(value => !value)}><${Icon} component=${detailsPanelCollapsed ? ChevronDown : ChevronUp}/></button>`;
-  const toggleAllRoutes = () => { if (routeViewMode === "all") { setRouteViewMode("none"); setSelectedHutId(null); } else { setSelectedHutId(null); setRouteViewMode("all"); focusRouteCandidates(routeCandidates); } };
+  const toggleAllRoutes = () => {
+    setSelectedHutId(null);
+    if (routeViewMode === "all") {
+      setRouteViewMode("none");
+      setMapStatus("selectedSummit");
+    } else {
+      setRouteViewMode("all");
+      focusRouteCandidates(routeCandidates);
+    }
+  };
   const setLayer = (key, show) => {
     const next = { ...layers, [key]: show };
     setLayers(next);
@@ -855,7 +912,7 @@ function App() {
   const layerHints = { lifts: lifts ? openLiftNames.length ? t("liftsRunningHint", { names: listFormat(openLiftNames) }) : t("liftsNoneRunning") : undefined };
   const layerPanel = idPrefix => html`<${LayerPanel} t=${t} layers=${layers} onLayer=${setLayer} counts=${layerCounts} mapReady=${mapPhase === "ready"}
     expanded=${openLayers} onExpand=${expandLayer} bodies=${layerBodies} hints=${layerHints} idPrefix=${idPrefix}/>`;
-  // The first view's panel: the three places on the map, and a way to show everything.
+  // The first view links the three featured places and the ordinary layer panel.
   const introCard = html`<section className="v2-section v2-intro" aria-labelledby="intro-heading">
     <h2 id="intro-heading" className="v2-intro-title">${t("introTitle")}</h2>
     <ul className="v2-intro-list">${INTRO_PLACES.map(id => peakIndex.get(id) ?? data.huts.find(hut => hut.properties.id === id)).filter(Boolean).map(feature => {
@@ -868,7 +925,7 @@ function App() {
         <b>${metre(feature.properties.elevation_m)}</b>
       </button></li>`;
     })}</ul>
-    <button type="button" className="v2-intro-all" onClick=${() => setIntro(false)}><${Icon} component=${Layers} size=${16}/>${t("introShowAll")}</button>
+    <button type="button" className="v2-intro-all" onClick=${() => { setIntro(false); setPendingFocus("layers"); }}><${Icon} component=${Layers} size=${16}/>${t("introLayers")}</button>
   </section>`;
   const renderPopup = embedded => html`<${MapPopup} key=${popupKey} popup=${mapPopup} embedded=${embedded} popupRef=${popupRef} onClose=${closeMapPopup}
     onApproach=${selectHutApproach} language=${language} hutIndex=${hutIndex} peaks=${peakIndex} routes=${routeIndex}
@@ -901,6 +958,7 @@ function App() {
           <span><b>${facts ? duration(climbMinutes(candidate.routeKm, facts.ascent)) : "—"}</b><small>${t("timeShort")}</small></span>
         </span>
       </button>
+      ${candidate.active ? html`<button ref=${revealPlanLink} type="button" className="v2-link approach-plan-link" aria-controls="approach-plan" onClick=${() => setPendingFocus("plan")}>${t(facts ? "viewProfilePlan" : "viewApproachPlan")}<${Icon} component=${ChevronDown} size=${16}/></button>` : null}
       <div className="approach-markings">
         <span>${t("byMarking")} · ${t("markedPercent", { value: formatNumber(route.marked_share * 100, language, 0) })}</span>
         ${markings.length ? html`<ul>${markings.map(item => html`<li key=${item.trail_id}>
@@ -916,7 +974,7 @@ function App() {
   return html`<main className="app-shell v2"><div className="app-content">
     <nav className="skip-navigation surface" inert=${showCover} aria-label=${t("quickNavigation")}><a href="#peak-search" onClick=${event => { event.preventDefault(); openChooser(); }}>${t("skipToSummits")}</a><a href="#summit-details" onClick=${skipToDetails}>${t("skipToDetails")}</a></nav>
     <p className="sr-only" role="status" aria-atomic="true">${selectedPeak ? activeRoute ? t("approachAnnouncement", { hut: placeName(activeRoute.feature, language), peak: placeName(selectedPeak, language) }) : t("selectionAnnouncement", { peak: placeName(selectedPeak, language) }) : ""}</p>
-    <div ref=${mapNode} className=${`map-canvas ${reportPlacementActive ? "is-reporting" : ""}`} role="region" aria-label=${t("mapRegion")} aria-busy=${mapPhase === "loading"}></div>
+    <div ref=${mapNode} className=${`map-canvas ${reportPlacementActive ? "is-reporting" : ""}`} role="region" tabIndex="-1" aria-label=${t("mapRegion")} aria-busy=${mapPhase === "loading"}></div>
     <${ConnectionStatus} mapPhase=${mapPhase} dataPhase=${dataPhase} onRetryData=${retryData} onRetryMap=${retryMap} offline=${offlineState.offline} language=${language} />
     ${notice ? html`<div className="action-notice surface" role="status" aria-live="polite"><span>${t(notice)}</span><button type="button" className="icon-button" aria-label=${t("close")} onClick=${() => setNotice("")}><${Icon} component=${X} size=${16}/></button></div>` : null}
     ${reportPlacementActive ? html`<div className="trail-report-placement" role="status"><${Icon} component=${TreePine} size=${20}/><span><strong>${t("reportPlacement")}</strong><small>${t("reportPlacementHint")}</small></span><button ref=${placementCancelRef} type="button" onClick=${cancelNotePlacement} aria-label=${t("cancel")}><${Icon} component=${X} size=${18}/></button></div>` : null}
@@ -928,17 +986,12 @@ function App() {
     ${showCover ? html`<section className=${`x-home ${coverSceneFailed ? "scene-failed" : ""}`} aria-labelledby="cover-title">
       <header className="x-home-header">
         <span className="x-home-wordmark"><span className="x-home-mark"><${Icon} component=${Mountain} size=${20}/></span>${t("brandName")}</span>
-        <nav aria-label=${t("coverNav")}>
-          <span aria-current="page">${t("coverNavHome")}</span>
-          <button type="button" onClick=${() => enterExplorer()}>${t("coverNavMap")}</button>
-          ${coverPeak ? html`<button type="button" onClick=${() => enterExplorer(coverPeak)}>${placeName(coverPeak, language)}</button>` : null}
-        </nav>
         <div className="x-home-language" role="group" aria-label=${t("coverLanguage")}>
           <button type="button" lang="bg" aria-pressed=${language === "bg"} onClick=${() => chooseLanguage("bg")}>BG</button><span aria-hidden="true">/</span><button type="button" lang="en" aria-pressed=${language === "en"} onClick=${() => chooseLanguage("en")}>EN</button>
         </div>
       </header>
       <div className="x-home-hero">
-        ${coverSceneFailed ? html`<img className="x-home-photo" src=${`${COVER_BASE}/vitosha-cover-1800.webp`} srcSet=${`${COVER_BASE}/vitosha-cover-1000.webp 1000w, ${COVER_BASE}/vitosha-cover-1800.webp 1800w`} sizes="(max-width: 760px) 100vw, 64vw" alt=${t("coverPhotoAlt")} decoding="async"/>`
+        ${coverSceneFailed ? html`<img className="x-home-photo" src=${`${ASSET_BASE}/vitosha-cover-1800.webp`} srcSet=${`${ASSET_BASE}/vitosha-cover-1000.webp 1000w, ${ASSET_BASE}/vitosha-cover-1800.webp 1800w`} sizes="(max-width: 760px) 100vw, 64vw" alt=${t("coverPhotoAlt")} decoding="async"/>`
           : html`<${CoverScene} language=${language} accessToken=${APP_CONFIG.ionAccessToken} enabled=${coverSceneEnabled} onOpen=${() => enterExplorer(coverPeak)} onFail=${() => setCoverSceneFailed(true)}/>`}
         <div className="x-home-content">
           <p className="x-home-eyebrow">${t("coverEyebrow")}</p>
@@ -946,11 +999,10 @@ function App() {
           <p className="x-home-lead">${t("coverLead")}</p>
           <div className="x-home-actions">
             <button ref=${coverEnterRef} type="button" className="primary" onClick=${() => enterExplorer()}>${t("coverEnter")}<span aria-hidden="true">→</span></button>
-            ${coverPeak ? html`<button type="button" className="secondary" onClick=${() => enterExplorer(coverPeak)}>${t("coverToSummit", { peak: placeName(coverPeak, language) })}<span aria-hidden="true">→</span></button>` : null}
           </div>
           ${dataPhase === "ready" ? html`<nav className="x-home-suggested" aria-label=${t("coverStartFrom")}><span>${t("coverStartFrom")}</span><ul>${highestPeaks.map(peak => html`<li key=${peak.properties.id}><button type="button" onClick=${() => enterExplorer(peak)}>${placeName(peak, language)}</button></li>`)}</ul></nav>` : null}
           <dl className="x-home-stats">
-            ${[["coverStatPeaks", data.peaks.length], ["coverStatHuts", data.huts.length], ["coverStatRoutes", data.hutRoutes.length]].map(([key, count]) => html`<div key=${key}><dt>${t(key)}</dt><dd>${dataPhase === "ready" ? formatNumber(count, language, 0) : "…"}</dd></div>`)}
+            ${[["coverStatPeaks", data.peaks.length], ["coverStatHuts", data.huts.length], ["coverStatRoutes", currentApproaches.length]].map(([key, count]) => html`<div key=${key}><dt>${t(key)}</dt><dd>${dataPhase === "ready" ? formatNumber(count, language, 0) : "…"}</dd></div>`)}
             <div><dt>${t("coverStatHighest")}</dt><dd>${dataPhase === "ready" && highestPeaks[0] ? metre(highestPeaks[0].properties.elevation_m) : "…"}</dd></div>
           </dl>
         </div>
@@ -963,11 +1015,19 @@ function App() {
     <input ref=${importInputRef} type="file" accept=".json,application/json" hidden onChange=${importFile} aria-label=${t("importBackup")}/>
 
     <header className="v2-topbar" inert=${showCover} data-map-occluder>
-      <button ref=${brandRef} type="button" className="v2-brand" title=${t("backToCover")} aria-label=${t("backToCover")} onClick=${() => { setMapPopup(null); setShowCover(true); }}><span className="v2-brand-mark"><${Icon} component=${Mountain} size=${18}/></span><span><strong>${t("brandName")}</strong><small>${t("brandTagline")}</small></span></button>
-      <div ref=${comboRef} className=${`v2-search ${comboOpen ? "open" : ""}`}>
-        <label className="v2-search-field"><${Icon} component=${Search} size=${17}/><input ref=${searchRef} id="peak-search" role="combobox" aria-expanded=${comboOpen} aria-controls="peak-options" aria-autocomplete="list" aria-activedescendant=${comboOpen && filteredPeaks[activeIndex] ? `peak-option-${activeIndex}` : undefined} value=${query} placeholder=${t("findSummit")} aria-label=${t("searchSummit")} onFocus=${() => setComboOpen(true)} onInput=${event => { setQuery(event.target.value); setActiveIndex(0); setComboOpen(true); }} onKeyDown=${comboKey}/><span className="v2-search-count">${t("summitCount", { count: data.peaks.length })}</span><button type="button" className="v2-search-toggle" tabIndex="-1" aria-label=${t("toggleSummitList")} aria-expanded=${comboOpen} aria-controls="peak-options" onPointerDown=${event => event.preventDefault()} onClick=${() => { setComboOpen(open => !open); searchRef.current?.focus(); }}><${Icon} component=${ChevronDown} size=${18}/></button></label>
+      <button type="button" className="v2-brand" title=${t("backToCover")} aria-label=${t("backToCover")} onClick=${() => { setMapPopup(null); setShowCover(true); setPendingFocus("cover"); }}><span className="v2-brand-mark"><${Icon} component=${Mountain} size=${18}/></span><span><strong>${t("brandName")}</strong><small>${t("brandTagline")}</small></span></button>
+      <div ref=${comboRef} className=${`v2-search ${comboOpen ? "open" : ""}`}
+        onBlur=${event => { if (!event.currentTarget.contains(event.relatedTarget)) setComboOpen(false); }} onKeyDown=${closeComboWithEscape}>
+        <div className="v2-search-field">
+          <label className="v2-search-target">
+            <${Icon} component=${Search} size=${17}/>
+            <input ref=${searchRef} id="peak-search" role="combobox" aria-expanded=${comboOpen} aria-controls=${comboOpen ? "peak-options" : undefined} aria-autocomplete="list" aria-activedescendant=${comboOpen && filteredPeaks[activeIndex] ? `peak-option-${activeIndex}` : undefined} value=${query} placeholder=${t("findSummit")} aria-label=${t("searchSummit")} onFocus=${() => setComboOpen(true)} onClick=${() => setComboOpen(true)} onInput=${event => { setQuery(event.target.value); setActiveIndex(0); setComboOpen(true); }} onKeyDown=${comboKey}/>
+            <span className="v2-search-count">${t("summitCount", { count: data.peaks.length })}</span>
+          </label>
+          <button type="button" className="v2-search-toggle" tabIndex="-1" aria-label=${t("toggleSummitList")} aria-expanded=${comboOpen} aria-controls=${comboOpen ? "peak-options" : undefined} onPointerDown=${event => event.preventDefault()} onClick=${() => { searchRef.current?.focus(); setComboOpen(!comboOpen); }}><${Icon} component=${ChevronDown} size=${18}/></button>
+        </div>
         ${comboOpen ? html`<div className="v2-search-menu">
-          <div className="v2-sort" role="group" aria-label=${t("sortSummits")}><button type="button" aria-pressed=${sortMode === "elevation-desc"} onClick=${() => setSortMode("elevation-desc")}>${t("elevation")}</button><button type="button" aria-pressed=${sortMode === "name"} onClick=${() => setSortMode("name")}>${t("alphabetical")}</button></div>
+          <div className="v2-sort" role="group" aria-label=${t("sortSummits")} onPointerDown=${event => event.preventDefault()}><button type="button" aria-pressed=${sortMode === "elevation-desc"} onClick=${() => sortSummits("elevation-desc")}>${t("elevation")}</button><button type="button" aria-pressed=${sortMode === "name"} onClick=${() => sortSummits("name")}>${t("alphabetical")}</button></div>
           <ul id="peak-options" role="listbox" aria-label=${t("chooseSummit")}>${filteredPeaks.length ? filteredPeaks.map((peak, index) => html`<li key=${peak.properties.id} id=${`peak-option-${index}`} role="option" aria-selected=${index === activeIndex} className=${`${index === activeIndex ? "active" : ""} ${peak.properties.id === selectedPeak?.properties.id ? "current" : ""}`} onPointerDown=${event => event.preventDefault()} onClick=${() => pickFromCombo(peak)} onPointerMove=${() => setActiveIndex(index)}><${Icon} component=${Mountain} size=${15}/><span>${placeName(peak, language)}<small>${peak.properties[language === "bg" ? "name_en" : "name_bg"]}</small></span><b>${metre(peak.properties.elevation_m)}</b></li>`) : html`<li className="v2-empty" role="presentation">${t("noSummits")} ${t("searchHint")}</li>`}</ul>
         </div>` : null}
         <p className="sr-only" role="status" aria-atomic="true">${comboOpen && dataPhase === "ready" ? t("matchingSummits", { count: filteredPeaks.length }) : ""}</p>
@@ -985,15 +1045,16 @@ function App() {
       onSubmit=${saveHazard} onClose=${closeHazard} signals=${signals} onShowSignal=${openSignal} onResolve=${resolveSignal} saved=${hazardSaved} inert=${showCover}/>
 
     <aside ref=${summitPanelRef} id="summit-details" tabIndex="-1" className=${`v2-panel sheet-${sheet} ${detailsPanelCollapsed ? "collapsed" : ""}`} inert=${showCover} aria-label=${t("details")} data-map-occluder>
-      ${isMobile ? html`<button type="button" className="v2-sheet-handle" aria-label=${t(sheet === "full" ? "collapsePanel" : "expandPanel")} onClick=${cycleSheet}><span></span></button>` : null}
-      ${popupInPanel ? renderPopup(true) : null}
-      ${selectedPeak ? html`<header className="v2-hero" hidden=${popupInPanel}>
-        <div><small>${t("summitEyebrow")}</small><h1 ref=${summitHeadingRef} tabIndex="-1">${placeName(selectedPeak, language)}</h1>${nearest ? html`<p>${t("nearestStart", { hut: placeName(nearest.feature, language), distance: km(nearest.routeKm) })}</p>` : null}</div>
+      ${isMobile ? html`<button type="button" className="v2-sheet-handle" aria-label=${t(sheet === "full" ? "collapsePanel" : "expandPanel")} aria-expanded=${panelOpen} aria-controls=${popupInPanel ? "summit-popup" : "summit-content"} onClick=${cycleSheet}><span></span></button>` : null}
+      ${popupInPanel ? html`<div id="summit-popup" className="v2-panel-scroll" hidden=${!panelOpen}>${renderPopup(true)}</div>` : null}
+      ${selectedPeak ? html`<header className="v2-hero v2-hero-summit" hidden=${popupInPanel && panelOpen}>
+        <div><h1 ref=${summitHeadingRef} tabIndex="-1">${placeName(selectedPeak, language)}</h1>${nearest ? html`<p>${t("nearestStart", { hut: placeName(nearest.feature, language), distance: km(nearest.routeKm) })}</p>` : null}</div>
         <div className="v2-hero-side"><strong>${formatNumber(selectedPeak.properties.elevation_m, language, 0)}<small> ${t("metreUnit")}</small></strong><div className="v2-hero-actions"><button type="button" className="v2-icon" title=${t("clearSelection")} aria-label=${t("clearSelection")} onClick=${clearSelection}><${Icon} component=${X}/></button>${collapseButton}</div></div>
-      </header>` : html`<header className="v2-hero" hidden=${popupInPanel}><div><small>${t("overviewEyebrow")}</small><h1 ref=${summitHeadingRef} tabIndex="-1">${t("brandName")}</h1><p>${t(spotlight ? "introLead" : "overviewLeadLayers")}</p></div>${collapseButton ? html`<div className="v2-hero-side">${collapseButton}</div>` : null}</header>`}
-      <div id="summit-content" className="v2-content" hidden=${!panelOpen || popupInPanel}>
-      ${selectedPeak ? null : spotlight ? introCard : html`<section className="v2-section lp-section" aria-label=${t("mapLayers")}>${layerPanel("lp")}</section>`}
+      </header>` : html`<header className="v2-hero" hidden=${popupInPanel && panelOpen}><div><small>${t("overviewEyebrow")}</small><h1 ref=${summitHeadingRef} tabIndex="-1">${t("brandName")}</h1><p>${t(spotlight ? "introLead" : "overviewLeadLayers")}</p></div>${collapseButton ? html`<div className="v2-hero-side">${collapseButton}</div>` : null}</header>`}
+      <div ref=${summitContentRef} id="summit-content" className="v2-panel-scroll" hidden=${!panelOpen || popupInPanel}>
+      ${selectedPeak ? null : spotlight ? introCard : html`<div className="v2-section lp-section">${layerPanel("lp")}</div>`}
       ${selectedPeak ? html`
+        ${offlineState.offline ? null : html`<${SummitPhoto} key=${selectedPeakId} peakId=${selectedPeakId} language=${language} assetBase=${ASSET_BASE}/>`}
         <section className="v2-section" aria-labelledby="approaches-heading">
           <div className="v2-section-head"><h2 id="approaches-heading">${t("whereToStart")}</h2><button type="button" className="v2-link" aria-pressed=${routeViewMode === "all"} disabled=${!routeCandidates.length || mapPhase !== "ready"} onClick=${toggleAllRoutes}>${t(routeViewMode === "all" ? "hideFromMap" : "showOnMapAll")}</button></div>
           ${routeCandidates.length ? html`<ul className="v2-approaches">${approachRows}</ul><p className="v2-fineprint">${t("timeEstimateNote")} ${t("routeSelectionNote")}</p>` : html`<p className="v2-fineprint">${t("noApproaches")}</p>`}
@@ -1007,7 +1068,7 @@ function App() {
               <${Icon} component=${hut.properties.kind === "shelter" ? Tent : House} size=${16}/><span><strong>${placeName(hut, language)}</strong><small>${t("hutApproachShort")} · ${km(route.properties.distance_km)}</small></span></button></li>` : null; })}
           </ul>
         </section>` : null}
-        ${activeRoute ? html`<section className="v2-section v2-plan" style=${{ "--route": ROUTE_COLORS[activeRoute.rank] }}><${ApproachPlanner} language=${language} peak=${selectedPeak} route=${activeRoute} saved=${workspace.plans.some(plan => plan.routeId === activeRoute.id)} onSave=${savePlan} onShare=${sharePlan} onGpx=${exportGpx}/></section>` : null}
+        ${activeRoute ? html`<section id="approach-plan" className="v2-section v2-plan" style=${{ "--route": ROUTE_COLORS[activeRoute.rank] }}><${ApproachPlanner} language=${language} peak=${selectedPeak} route=${activeRoute} headingRef=${planHeadingRef} saved=${workspace.plans.some(plan => plan.routeId === activeRoute.id)} onSave=${savePlan} onShare=${sharePlan} onGpx=${exportGpx}/></section>` : null}
         <details className="v2-drawer" open=${weatherExpanded} onToggle=${event => setWeatherExpanded(event.currentTarget.open)}><summary><${Icon} component=${CloudSun} size=${18}/><span>${t("weather")}</span><${Icon} component=${ChevronDown} size=${16}/></summary><div className="v2-drawer-body" id="summit-weather"><${SummitWeather} key=${selectedPeak.properties.id} peak=${selectedPeak} active=${weatherExpanded && panelOpen} offline=${offlineState.offline} configurationUnavailable=${APP_CONFIG.configurationUnavailable} language=${language} evaluation=${APP_CONFIG.evaluation}/></div></details>` : null}
         ${selectedPeak ? html`<details className="v2-drawer"><summary><${Icon} component=${Layers} size=${18}/><span>${t("mapLayers")}</span><${Icon} component=${ChevronDown} size=${16}/></summary><div className="v2-drawer-body">${layerPanel("lp-summit")}</div></details>` : null}
         <details className="v2-drawer"><summary><${Icon} component=${MapPinned} size=${18}/><span>${t("myPlansNotes")}</span><b className="v2-count">${workspace.plans.length + workspace.reports.length}</b><${Icon} component=${ChevronDown} size=${16}/></summary><div className="v2-drawer-body"><${PersonalLibrary} language=${language} workspaceState=${workspaceState} data=${data} mapReady=${mapPhase === "ready"} noteButtonRef=${noteButtonRef} onOpenPlan=${openPlan} onRemovePlan=${removePlan} onExport=${exportBackup} onImport=${startImport} onReload=${reloadLocal} onOriginal=${exportOriginal} onAddNote=${addNote} onCoordinateNote=${addCoordinateNote} onOpenNote=${openNote}/></div></details>

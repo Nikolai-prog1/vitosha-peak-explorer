@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import htm from "htm";
 import { X } from "@vitosha/icons";
-import { PlanningDialog } from "./planning-ui.js?v=vitosha-huts-20261120-2";
+import { PlanningDialog } from "./planning-ui.js?v=vitosha-interactions-20261210";
 import { createTextFile } from "./planning.js?v=vitosha-camera-20261005-2";
 import { translate, formatNumber } from "./i18n.js?v=vitosha-lifts-20261207";
 

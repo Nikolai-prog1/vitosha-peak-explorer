@@ -15,7 +15,7 @@ export function PlanningDialog({ titleId, onClose, returnFocus, children }) {
   return html`<dialog ref=${root} className="planning-dialog-backdrop" aria-labelledby=${titleId} tabIndex="-1"><section className="planning-dialog surface">${children}</section></dialog>`;
 }
 
-export const ApproachPlanner = React.memo(function ApproachPlanner({ language, peak, route, saved, onSave, onShare, onGpx }) {
+export const ApproachPlanner = React.memo(function ApproachPlanner({ language, peak, route, headingRef, saved, onSave, onShare, onGpx }) {
   const t = (key, values) => translate(language, key, values);
   const [expanded, setExpanded] = useState(true);
   const facts = route?.facts;
@@ -24,14 +24,14 @@ export const ApproachPlanner = React.memo(function ApproachPlanner({ language, p
   if (!route) return html`<section className="approach-planner"><h3>${t("planHeading")}</h3><p>${t("chooseApproach")}</p></section>`;
   const props = route.routeFeature.properties, routed = props.geometry_kind === "routed";
   return html`<section className="approach-planner" aria-labelledby="approach-heading">
-    <h3 id="approach-heading">${placeName(route.feature, language)} → ${placeName(peak, language)}</h3>
+    <h3 ref=${headingRef} id="approach-heading" tabIndex="-1">${placeName(route.feature, language)} → ${placeName(peak, language)}</h3>
     <p className=${routed ? "provenance-note" : "provenance-note approximate-note"}>${t(!routed ? "approximateNote" : props.source === VIA_MARKED_TRAILS ? "routedViaNote" : "routedNote")}</p>
     <div className="endpoint-gaps"><span>${t("startGap", { distance: metres(props.start_gap_m) })}</span><span>${t("summitGap", { distance: metres(props.summit_gap_m) })}</span>${props.start_gap_m > 50 || props.summit_gap_m > 50 ? html`<strong>${t("gapWarning")}</strong>` : null}</div>
     ${facts && chart ? html`<section className="elevation-profile">
       <button type="button" className="profile-toggle" aria-expanded=${expanded} aria-controls="approach-profile" onClick=${() => setExpanded(value => !value)}><span><${Mountain} size=${16} aria-hidden="true" />${t("profile")}</span><${expanded ? ChevronUp : ChevronDown} size=${16} aria-hidden="true" /></button>
       <div id="approach-profile" hidden=${!expanded}><figure className="profile-chart"><svg viewBox="0 0 320 116" role="img" aria-label=${t("profileDescription", { min: metres(facts.min), max: metres(facts.max), ascent: metres(facts.ascent), descent: metres(facts.descent) })}><path className="profile-grid-line" d="M8 108H312 M8 58H312 M8 8H312"/><path className="profile-area" d=${chart.area}/><path className="profile-line" d=${chart.line}/><circle className="profile-start" cx=${chart.start[0]} cy=${chart.start[1]} r="3"/><circle className="profile-end" cx=${chart.end[0]} cy=${chart.end[1]} r="3"/></svg><figcaption className="profile-labels"><span>0 ${t("kilometreUnit")}</span><span>${formatNumber(facts.distance / 1000, language)} ${t("kilometreUnit")}</span></figcaption></figure><div className="profile-stats"><span><small>${t("modelAscent")}</small><strong>↑ ${metres(facts.ascent)}</strong></span><span><small>${t("modelDescent")}</small><strong>↓ ${metres(facts.descent)}</strong></span><span><small>${t("profileRange")}</small><strong>${metres(facts.min)}–${metres(facts.max)}</strong></span></div><p className="profile-note">${t("profileNote")}</p></div>
     </section>` : html`<p className="profile-note">${t("noProfile")}</p>`}
-    <div className="plan-actions"><button type="button" className=${`route-show-button ${saved ? "active" : ""}`} onClick=${onSave} disabled=${saved}><${CheckCircle2} size=${15} aria-hidden="true" />${t(saved ? "savedPlan" : "savePlan")}</button><button type="button" className="route-show-button" onClick=${onShare}><${ExternalLink} size=${15} aria-hidden="true" />${t("sharePlan")}</button><button type="button" className="route-show-button" onClick=${onGpx} disabled=${!routed} title=${!routed ? t("gpxUnavailable") : undefined}>${t("exportGpx")} ↓</button></div>
+    <div className="plan-actions"><button type="button" className=${`route-show-button ${saved ? "active" : ""}`} onClick=${saved ? undefined : onSave} aria-disabled=${saved}><${CheckCircle2} size=${15} aria-hidden="true" />${t(saved ? "savedPlan" : "savePlan")}</button><button type="button" className="route-show-button" onClick=${onShare}><${ExternalLink} size=${15} aria-hidden="true" />${t("sharePlan")}</button><button type="button" className="route-show-button" onClick=${onGpx} disabled=${!routed} title=${!routed ? t("gpxUnavailable") : undefined}>${t("exportGpx")} ↓</button></div>
     <p className="planning-warning">${t("planningWarning")}</p>
   </section>`;
 });

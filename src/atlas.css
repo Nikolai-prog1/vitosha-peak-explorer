@@ -233,11 +233,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .map-peak-marker:not(.selected) { width: 18px; height: 18px; opacity: .82; }
 .map-peak-marker:not(.selected) svg { width: 17px; height: 17px; }
 .map-peak-marker:hover svg { transform: translateY(-2px) scale(1.08); }
-.map-peak-marker.selected::before {
-  content: ""; position: absolute; width: 30px; height: 10px; bottom: -2px; border: 2px solid #56d8ff;
-  border-radius: 50%; background: rgba(41, 151, 255, .2); box-shadow: 0 0 8px 3px rgba(34, 167, 255, .75), 0 0 0 2px rgba(235, 252, 255, .72);
-}
-.map-peak-marker.selected { filter: drop-shadow(0 0 5px #55d9ff) drop-shadow(0 0 11px rgba(28, 128, 255, .9)); }
 .map-peak-marker.selected svg { width: 31px; height: 31px; }
 .map-peak-label {
   position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%);
@@ -245,7 +240,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
   background: rgba(6, 24, 24, .72); color: #effff8; font: 600 10px/1.2 Manrope, sans-serif;
   text-shadow: 0 1px 2px #061016; white-space: nowrap; pointer-events: none;
 }
-.map-peak-marker.selected .map-peak-label { color: #dcf7ff; background: rgba(4, 37, 72, .88); font-size: 11px; }
+.map-peak-marker.selected .map-peak-label { color: #f7f6f0; background: #0a1220; font-size: 11px; }
 .map-hut-marker, .legend-symbol {
   --hut-ink: #101827;
   --hut-fill: #e5b76c;

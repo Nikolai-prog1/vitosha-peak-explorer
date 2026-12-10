@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import htm from "htm";
-import { loadCesium } from "./cesium-map.js?v=vitosha-layers-20261207";
+import { loadCesium, requestAerialImagery } from "./cesium-map.js?v=vitosha-interactions-20261210";
 import { withAbort } from "./requests.js?v=vitosha-planning-20261005";
 import { translate, formatNumber } from "./i18n.js?v=vitosha-lifts-20261207";
 
@@ -46,7 +46,7 @@ export async function createCoverScene(container, { accessToken, summit = COVER_
     Cesium = await withAbort(loadCesium(), deadline.signal);
     Cesium.Ion.defaultAccessToken = accessToken;
     [imagery, terrain] = await withAbort(Promise.all([
-      Cesium.IonImageryProvider.fromAssetId(2),
+      requestAerialImagery(Cesium),
       Cesium.createWorldTerrainAsync({ requestVertexNormals: true }),
     ]), deadline.signal);
   } finally {

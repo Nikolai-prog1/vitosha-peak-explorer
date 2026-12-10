@@ -4,8 +4,10 @@ import { placeName } from "./i18n.js?v=vitosha-lifts-20261207";
 export const PEAK_APPROACH = "nearest-routable-huts";
 // The nearest summit of an open hut that no summit lists; shown from the hut card.
 export const HUT_APPROACH = "hut-nearest-summit";
+// A previously published approach kept for saved plans and shared links.
+export const RETAINED_APPROACH = "retained-approach";
 
-// A summit lists its own approaches; a hut-only approach joins last, only while its hut is the chosen one.
+// The summit lists its own approaches and the extra approach currently selected.
 export function summitApproaches(hutRoutes, peakId, selectedHutId) {
   const routes = hutRoutes.filter(route => route.properties.peak_id === peakId);
   return [...routes.filter(route => route.properties.ranking_mode === PEAK_APPROACH),

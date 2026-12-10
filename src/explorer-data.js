@@ -1,7 +1,7 @@
 import { requestJson } from "./requests.js?v=vitosha-planning-20261005";
 import { distanceMeters } from "./planning.js?v=vitosha-camera-20261005-2";
 import { TRAIL_COLORS, VIA_MARKED_TRAILS } from "./trail-display.js?v=vitosha-polish-20261120";
-import { HUT_APPROACH, PEAK_APPROACH } from "./huts.js?v=vitosha-layers-20261207";
+import { HUT_APPROACH, PEAK_APPROACH, RETAINED_APPROACH } from "./huts.js?v=vitosha-additional-peaks-20261210";
 
 export const EMPTY_EXPLORER_DATA = { peaks: [], huts: [], hutRoutes: [], markedTrails: [], quality: null };
 const FILES = ["peaks.geojson", "huts.geojson", "hut-routes.geojson", "marked-trails.geojson", "data-quality.json"];
@@ -52,7 +52,7 @@ function places(value, prefix) {
     for (const name of [props.name_bg, props.name_en]) if (typeof name !== "string" || !name.trim() || name.length > 140) fail();
     if (!Number.isSafeInteger(props.osm_id) || props.osm_id < 1 || props.id !== `${prefix}-${props.osm_id}`) fail();
     coordinate(item.geometry.coordinates);
-    if (prefix === "peak" || props.elevation_m !== null) finite(props.elevation_m, prefix === "peak" ? 1900 : 500, 3000);
+    if (prefix === "peak" || props.elevation_m !== null) finite(props.elevation_m, 500, 3000);
     if (prefix === "peak") finite(props.confidence, 0, 1);
     else validHutDetails(props);
     ids.add(props.id);
@@ -128,7 +128,7 @@ export function validateExplorerData({ peaks, huts, hutRoutes, markedTrails, qua
     if (props.trail_node_count !== paths[0].length) fail();
     if (typeof props.source !== "string" || !props.source.trim()) fail();
     if (!["routed", "approximate"].includes(props.geometry_kind) || (props.geometry_kind === "routed") !== props.source.startsWith("BRouter")) fail();
-    if (![PEAK_APPROACH, HUT_APPROACH].includes(props.ranking_mode) || "popularity_score" in props || "hiking_relation_count" in props) fail();
+    if (![PEAK_APPROACH, HUT_APPROACH, RETAINED_APPROACH].includes(props.ranking_mode) || "popularity_score" in props || "hiking_relation_count" in props) fail();
     // Closed huts are never trailheads; a hut-only approach exists at most once per hut.
     if (hutById.get(props.hut_id).properties.details.status || (props.ranking_mode === HUT_APPROACH && hutOnly.has(props.hut_id))) fail();
     if (props.ranking_mode === HUT_APPROACH) hutOnly.add(props.hut_id);

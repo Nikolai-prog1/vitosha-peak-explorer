@@ -1,8 +1,9 @@
 import json
 import math
 from pathlib import Path
-from build_vitosha_data import (HUT_APPROACH_MODE, OSM_LICENSE, PARK_SOURCE, PEAK_APPROACH_MODE, ROUTES_PER_PEAK, START_CLUSTER_M,
-                                VIA_TRAIL_SOURCE, haversine_km, read_json)
+from build_vitosha_data import (ADDITIONAL_PEAK_NODE_IDS, HUT_APPROACH_MODE, OSM_LICENSE, PARK_SOURCE, PEAK_APPROACH_MODE,
+                                PEAK_MIN_ELEVATION, RETAINED_APPROACH_MODE, ROUTES_PER_PEAK, START_CLUSTER_M, VIA_TRAIL_SOURCE,
+                                haversine_km, read_json)
 from hut_data import HUT_KINDS, HUT_STATUSES, MANUAL_SOURCES, checked_date, valid_detail_value
 from lifts import LIFT_CLASSES, LIFT_STATUSES
 from marked_trails import MIN_PARK_KM, MIN_PARK_SHARE, OTHER_WAY_ROLES, TRAIL_COLOURS, TRAIL_NETWORKS
@@ -54,8 +55,13 @@ for peak in peaks:
     validate_point(peak, props.get("id", "peak"))
     assert props["id"] not in peak_ids, f"duplicate peak id {props['id']}"
     assert props.get("name_bg") and props.get("name_en"), f"{props['id']}: missing bilingual name"
-    assert props.get("elevation_m", 0) >= 1900, f"{props['id']}: elevation threshold"
+    additional = props["osm_id"] in ADDITIONAL_PEAK_NODE_IDS
+    assert props.get("elevation_m", 0) >= (500 if additional else PEAK_MIN_ELEVATION), f"{props['id']}: elevation threshold"
+    if additional:
+        assert park.contains(peak["geometry"]["coordinates"]), f"{props['id']}: outside the buffered park boundary"
     peak_ids.add(props["id"])
+assert ADDITIONAL_PEAK_NODE_IDS <= {peak["properties"]["osm_id"] for peak in peaks}, "missing additional summit"
+assert quality["peak_min_elevation_m"] == min(peak["properties"]["elevation_m"] for peak in peaks)
 
 hut_ids = set()
 for hut in huts:
@@ -137,7 +143,7 @@ for route in routes:
         assert props["profile_source"] is None, f"{props['id']}: source without a profile"
     assert props["source"] != VIA_TRAIL_SOURCE or elevations is not None, f"{props['id']}: via-trails route without elevations"
     assert "popularity_score" not in props and "hiking_relation_count" not in props, f"{props['id']}: unsupported ranking claims"
-    assert props["ranking_mode"] in {PEAK_APPROACH_MODE, HUT_APPROACH_MODE}, f"{props['id']}: unexpected approach selection mode"
+    assert props["ranking_mode"] in {PEAK_APPROACH_MODE, HUT_APPROACH_MODE, RETAINED_APPROACH_MODE}, f"{props['id']}: unexpected approach selection mode"
     assert props["hut_id"] not in closed_huts, f"{props['id']}: approach starts at a closed hut"
     assert fraction(props["marked_share"]), f"{props['id']}: invalid marked share"
     seen = set()
@@ -152,9 +158,10 @@ for route in routes:
     route_ids.add(props["id"])
     if props["ranking_mode"] == PEAK_APPROACH_MODE:
         per_peak[props["peak_id"]].append(hut_point)
-    else:
+    elif props["ranking_mode"] == HUT_APPROACH_MODE:
         assert props["hut_id"] not in routed_huts, f"{props['id']}: a hut-only approach for a hut that already has one"
-    routed_huts.add(props["hut_id"])
+    if props["ranking_mode"] != RETAINED_APPROACH_MODE:
+        routed_huts.add(props["hut_id"])
 
 assert all(len(starts) == ROUTES_PER_PEAK for starts in per_peak.values()), f"every peak needs {ROUTES_PER_PEAK} approaches"
 for peak_id, starts in per_peak.items():

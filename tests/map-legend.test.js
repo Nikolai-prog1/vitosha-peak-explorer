@@ -18,8 +18,9 @@ const render = (language, { layers = DEFAULT_LAYERS, expanded = new Set(), bodie
 
 test("places are single layers; routes and lifts are groups, each switch labelled", () => {
   const markup = render("bg");
-  const groups = [...markup.matchAll(/<h2 id="lp-[^"]+" class="lp-group-title">([^<]+)</g)].map(match => match[1]);
+  const groups = [...markup.matchAll(/<h2 id="lp-[^"]+" class="lp-group-title"[^>]*>([^<]+)</g)].map(match => match[1]);
   assert.deepEqual(groups, [translate("bg", "layerGroupLayers")]);
+  assert.match(markup, /<h2 id="lp-layers"[^>]*tabindex="-1">/);
   assert.deepEqual(LAYER_TREE.map(item => Array.isArray(item) ? item[0] : item.group), ["peaks", "huts", "shelters", "fountains", "hazards", "routes", "lifts"]);
   assert.deepEqual(LAYER_PARENT, { passports: "routes", approaches: "routes", markedTrails: "routes", liftsAerial: "lifts", liftsTows: "lifts" });
   const switches = [...markup.matchAll(/<input type="checkbox"[^>]*class="lp-check"[^>]*aria-label="([^"]+)"/g)].map(match => match[1]);

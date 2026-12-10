@@ -167,7 +167,7 @@
 .map-popup-footer a { color: var(--brand); }
 .map-popup--embedded .map-popup-header { background: var(--popup-paper); }
 @media (max-width: 900px) {
-  .map-popup--embedded .map-popup-header { position: sticky; top: 22px; z-index: 2; }
+  .map-popup--embedded .map-popup-header { position: sticky; top: 0; z-index: 2; }
   .map-popup-actions a { min-height: 40px; }
   .map-popup-close { width: 42px; height: 42px; }
 }

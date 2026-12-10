@@ -45,11 +45,13 @@ OSM_LICENSE = "Contains OpenStreetMap data © OpenStreetMap contributors, availa
 UPGRADE_SKETCHES_VIA_TRAILS = True
 
 PEAK_LIMIT = 17
+ADDITIONAL_PEAK_NODE_IDS = {3001939533, 4775002826}  # Камен дел, Голи връх
 ROUTES_PER_PEAK = 3
 # Huts closer than this share one trailhead; a summit lists only one of them.
 START_CLUSTER_M = 200
 PEAK_APPROACH_MODE = "nearest-routable-huts"
 HUT_APPROACH_MODE = "hut-nearest-summit"
+RETAINED_APPROACH_MODE = "retained-approach"
 PEAK_MIN_ELEVATION = 1900
 VITOSHA_CORE = (23.20, 42.50, 23.35, 42.62)
 
@@ -71,6 +73,7 @@ PEAK_ENGLISH = {
     "Голям Купен": "Golyam Kupen",
     "Меча дупка": "Mecha Dupka",
     "Ушите": "Ushite",
+    "Голи връх": "Goli vrah",
 }
 
 HUT_IDS = {
@@ -197,21 +200,24 @@ ELEVATION_CORRECTIONS = {
 def build_peaks(osm):
     west, south, east, north = VITOSHA_CORE
     candidates = []
+    additional_peaks = []
     for element in osm["elements"]:
         tags = element.get("tags", {})
         raw_name = tags.get("name:bg") or tags.get("name")
-        if not raw_name or "ele" not in tags or element.get("type") != "node":
+        if not raw_name or "ele" not in tags or element.get("type") != "node" or tags.get("natural") != "peak":
             continue
         try:
             elevation = round(float(str(tags["ele"]).replace(",", ".")))
         except ValueError:
             continue
         lon, lat = element_coord(element)
-        if elevation < PEAK_MIN_ELEVATION or not (west <= lon <= east and south <= lat <= north):
+        additional = element["id"] in ADDITIONAL_PEAK_NODE_IDS
+        if (elevation < PEAK_MIN_ELEVATION and not additional) or not (west <= lon <= east and south <= lat <= north):
             continue
         name_bg = clean_name(raw_name)
         name_en = tags.get("name:en") or PEAK_ENGLISH.get(name_bg) or name_bg
-        candidates.append(
+        target = additional_peaks if additional else candidates
+        target.append(
             {
                 "type": "Feature",
                 "properties": {
@@ -229,11 +235,13 @@ def build_peaks(osm):
         )
         if element["id"] in ELEVATION_CORRECTIONS:
             corrected, source = ELEVATION_CORRECTIONS[element["id"]]
-            props = candidates[-1]["properties"]
+            props = target[-1]["properties"]
             props["elevation_m"] = corrected
             props["source_names"] += f"; elevation {source}"
             props["notes"] = f"OSM natural=peak node position; elevation {corrected} m from {source} (OSM ele {elevation} m)."
-    return sorted(candidates, key=lambda feature: feature["properties"]["elevation_m"], reverse=True)[:PEAK_LIMIT]
+    by_height = lambda feature: feature["properties"]["elevation_m"]
+    highest = sorted(candidates, key=by_height, reverse=True)[:PEAK_LIMIT]
+    return sorted(highest + additional_peaks, key=by_height, reverse=True)
 
 
 def build_huts(osm):
@@ -438,7 +446,15 @@ def select_approaches(peaks, huts):
 
 
 def build_routes(peaks, huts, refresh):
-    jobs = [(peak, hut, rank, refresh, mode) for peak, hut, rank, mode in select_approaches(peaks, huts)]
+    current = select_approaches(peaks, huts)
+    current_paths = {route_cache_path(peak, hut) for peak, hut, _, _ in current}
+    original_peaks = [peak for peak in peaks if peak["properties"]["osm_id"] not in ADDITIONAL_PEAK_NODE_IDS]
+    jobs = [(peak, hut, rank, refresh, mode) for peak, hut, rank, mode in current]
+    # Saved plans and shared links can still open cached routes displaced by the additional peaks.
+    for peak, hut, rank, mode in select_approaches(original_peaks, huts):
+        cache = route_cache_path(peak, hut)
+        if mode == HUT_APPROACH_MODE and cache not in current_paths and cache.exists():
+            jobs.append((peak, hut, rank, False, RETAINED_APPROACH_MODE))
     with ThreadPoolExecutor(max_workers=ROUTE_WORKERS) as pool:
         routes = list(pool.map(lambda job: make_route(*job), jobs))
     return sorted(routes, key=lambda feature: (feature["properties"]["peak_id"], feature["properties"]["distance_km"], feature["properties"]["id"]))
@@ -579,7 +595,7 @@ def main():
                 field: sum(field in hut["properties"]["details"] for hut in huts)
                 for field in sorted({field for hut in huts for field in hut["properties"]["details"]})
             },
-            "peak_min_elevation_m": PEAK_MIN_ELEVATION,
+            "peak_min_elevation_m": min(peak["properties"]["elevation_m"] for peak in peaks),
             "approach_selection": {
                 "per_peak": ROUTES_PER_PEAK,
                 "start_cluster_m": START_CLUSTER_M,

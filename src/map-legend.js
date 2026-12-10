@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import htm from "htm";
 import { CableCar, ChevronDown, CircleHelp, Route } from "@vitosha/icons";
-import { FOUNTAIN_MARKER_SVG, hazardMarkerSvg, hutMarkerSvg, liftBadgeSvg, peakMarkerSvg, REPORT_MARKER_SVG } from "./map-markers.js?v=vitosha-lifts-20261207";
+import { FOUNTAIN_MARKER_SVG, hazardMarkerSvg, hutMarkerSvg, liftBadgeSvg, peakMarkerSvg, REPORT_MARKER_SVG } from "./map-markers.js?v=vitosha-unslop-20261210";
 
 const html = htm.bind(React.createElement);
 function Icon({ component: Component, size }) { return html`<${Component} size=${size} strokeWidth=${1.9} aria-hidden="true" />`; }
@@ -45,7 +45,7 @@ export function layerOn(layers, key) {
 
 // Symbols that are not a layer of their own: how a selected summit and a chosen route look.
 const LEGEND_SYMBOLS = [
-  ["selectedSummit", { svg: peakMarkerSvg(true, "legend-active-peak") }, "legendInfoSelectedSummit"],
+  ["selectedSummit", { svg: peakMarkerSvg(true) }, "legendInfoSelectedSummit"],
   ["modelledApproach", { style: "routed" }, "legendInfoRouted"],
   ["approximate", { style: "sketch" }, "legendInfoSketch"],
   ["markedTrail", { style: "marked" }, "legendInfoMarked"],
@@ -107,7 +107,7 @@ export function LayerPanel({ t, layers, onLayer, counts = {}, mapReady, expanded
   };
   return html`<div className="lp">
     <section className="lp-group" aria-labelledby=${`${idPrefix}-layers`}>
-      <h2 id=${`${idPrefix}-layers`} className="lp-group-title">${t("layerGroupLayers")}</h2>
+      <h2 id=${`${idPrefix}-layers`} className="lp-group-title" tabIndex="-1">${t("layerGroupLayers")}</h2>
       <ul className="lp-layers">${LAYER_TREE.map(item => Array.isArray(item) ? row(item) : group(item))}</ul>
     </section>
     <details className="lp-legend">

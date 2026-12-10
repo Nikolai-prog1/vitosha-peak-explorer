@@ -3,13 +3,13 @@
 import React, { useEffect, useRef } from "react";
 import htm from "htm";
 import { ChevronDown, SlidersHorizontal, X } from "@vitosha/icons";
-import { activeFilterCount, EMPTY_ROUTE_FILTER, SEASONS } from "./route-links.js?v=vitosha-layers-20261207";
+import { activeFilterCount, EMPTY_ROUTE_FILTER } from "./route-links.js?v=vitosha-layers-20261207";
 
 const html = htm.bind(React.createElement);
 function Icon({ component: Component, size = 17 }) { return html`<${Component} size=${size} strokeWidth=${1.9} aria-hidden="true" />`; }
 
 const GROUPS = [
-  ["season", ["any", ...SEASONS], "filterSeason", "filterSeason_"],
+  ["season", ["any", "summer", "winter"], "filterSeason", "filterSeason_"],
   ["length", ["any", "short", "medium", "long"], "filterLength", "filterLength_"],
   ["ascent", ["any", "low", "mid", "high"], "filterAscent", "filterAscent_"],
   ["duration", ["any", "short", "mid", "long"], "filterDuration", "filterDuration_"],
@@ -21,7 +21,7 @@ export function RouteFilterButton({ t, open, onOpen, filter, onFilter, result, i
   useEffect(() => {
     if (!open) return undefined;
     const outside = event => { if (!rootRef.current?.contains(event.target)) onOpen(false); };
-    const escape = event => { if (event.key === "Escape") { event.preventDefault(); onOpen(false); rootRef.current?.querySelector("button")?.focus(); } };
+    const escape = event => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onOpen(false); rootRef.current?.querySelector("button")?.focus(); } };
     document.addEventListener("pointerdown", outside); window.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("keydown", escape); };
   }, [open, onOpen]);
@@ -59,7 +59,7 @@ export function RouteFilterBar({ t, open, onOpen, filter, onFilter, result, iner
     if (!open) return undefined;
     const outside = event => { if (!rootRef.current?.contains(event.target)) onOpen(null); };
     const escape = event => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault(); onOpen(null);
       rootRef.current?.querySelector(`[aria-controls="route-filter-${open}"]`)?.focus();
     };

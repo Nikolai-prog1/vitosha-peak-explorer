@@ -2,7 +2,7 @@ import React from "react";
 import htm from "htm";
 import { Droplets, Footprints, House, Mountain, Tent, TriangleAlert, X } from "@vitosha/icons";
 import { formatNumber, placeName, translate } from "./i18n.js?v=vitosha-lifts-20261207";
-import { hutKindKey } from "./huts.js?v=vitosha-layers-20261207";
+import { hutKindKey } from "./huts.js?v=vitosha-additional-peaks-20261210";
 import { formatCheckedDate, formatEmailHref, formatPhoneHref, formatWebsiteHref, latestCheckedDate, visibleDetailRows } from "./hut-details.js?v=vitosha-huts-20261120-2";
 import { trailColor, visibleMarkings } from "./trail-display.js?v=vitosha-polish-20261120";
 import { passportColor } from "./route-colors.js?v=vitosha-layers-20261207";

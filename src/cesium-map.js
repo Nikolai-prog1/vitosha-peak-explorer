@@ -36,6 +36,15 @@ export function loadCesium() {
   return cesiumLoadPromise;
 }
 
+export function requestAerialImagery(Cesium, retryAttempt = 0) {
+  // The pinned SDK caches rejected endpoint promises. The fragment gives a
+  // retry a fresh cache key while preserving the HTTP request.
+  const options = retryAttempt > 0
+    ? { server: `${Cesium.Ion.defaultServer.url}#vitosha-retry-${retryAttempt}` }
+    : undefined;
+  return Cesium.IonImageryProvider.fromAssetId(2, options);
+}
+
 function radians(value) {
   return window.Cesium.Math.toRadians(value);
 }
@@ -125,7 +134,7 @@ export async function createCesiumMap(container, accessToken, callbacks) {
     Cesium.Ion.defaultAccessToken = accessToken;
     // Aerial imagery has no city, road or country names baked into its tiles.
     [imagery, terrain] = await withAbort(Promise.all([
-      Cesium.IonImageryProvider.fromAssetId(2),
+      requestAerialImagery(Cesium, callbacks.retryAttempt),
       Cesium.createWorldTerrainAsync({ requestVertexNormals: true }),
     ]), controller.signal);
   } finally {

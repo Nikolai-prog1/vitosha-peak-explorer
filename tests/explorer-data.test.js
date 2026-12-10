@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { loadExplorerData, validateExplorerData } from "../src/explorer-data.js";
+import { RETAINED_APPROACH, summitApproaches } from "../src/huts.js";
+import { resolveSavedPlan } from "../src/planning.js";
 import { jsonResponse } from "./fixtures.js";
 
 const names = { peaks: "peaks.geojson", huts: "huts.geojson", hutRoutes: "hut-routes.geojson", markedTrails: "marked-trails.geojson", quality: "data-quality.json" };
@@ -9,10 +11,34 @@ const dataset = Object.fromEntries(await Promise.all(Object.entries(names).map(a
 
 test("the generated real dataset satisfies the client contract", () => {
   const result = validateExplorerData(dataset);
-  assert.equal(result.peaks.length, 17);
+  assert.equal(result.peaks.length, 19);
   assert.equal(result.huts.length, 37); // 24 huts and lodges, 13 shelters
-  assert.equal(result.hutRoutes.length, 61);
+  assert.equal(result.hutRoutes.length, 70);
   assert.ok(result.markedTrails.length >= 5);
+});
+
+test("the added OSM summits have three approaches and displaced approaches still reopen", () => {
+  const data = validateExplorerData(dataset);
+  const coordinatesByPeak = {
+    "peak-3001939533": [23.2765863, 42.6119848],
+    "peak-4775002826": [23.288899, 42.5928399],
+  };
+  for (const [peakId, coordinates] of Object.entries(coordinatesByPeak)) {
+    assert.deepEqual(data.peaks.find(peak => peak.properties.id === peakId).geometry.coordinates, coordinates);
+    const approaches = summitApproaches(data.hutRoutes, peakId);
+    assert.equal(approaches.length, 3);
+    assert.ok(approaches.every(route => route.properties.geometry_kind === "routed"));
+  }
+  const retained = data.hutRoutes.filter(route => route.properties.ranking_mode === RETAINED_APPROACH);
+  assert.deepEqual(retained.map(route => route.properties.id).sort(), [
+    "peak-274078133--hut-175034034", "peak-274078133--hut-326138927", "peak-274078133--hut-487390004",
+  ]);
+  for (const route of retained) {
+    const { id: routeId, peak_id: peakId, hut_id: hutId } = route.properties;
+    assert.equal(resolveSavedPlan(data, { routeId, peakId, hutId })?.candidate.id, routeId);
+    assert.equal(summitApproaches(data.hutRoutes, peakId).includes(route), false);
+    assert.equal(summitApproaches(data.hutRoutes, peakId, hutId).at(-1), route);
+  }
 });
 
 test("client rejects swapped coordinates, malformed places and dangling or duplicate route IDs", () => {
@@ -86,7 +112,7 @@ test("data loader requests the correct static root with bounded parallel request
     const key = Object.keys(names).find(key => url.endsWith(names[key]));
     return jsonResponse(dataset[key]);
   } });
-  assert.equal(result.hutRoutes.length, 61);
+  assert.equal(result.hutRoutes.length, 70);
   assert.equal(requested.length, 5);
   assert.equal(requested.every(url => url.startsWith("/public/data/")), true);
 });
